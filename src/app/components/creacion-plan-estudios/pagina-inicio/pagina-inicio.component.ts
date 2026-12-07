@@ -522,7 +522,8 @@ export class PaginaInicioComponent implements OnInit{
       disableClose: true,
       panelClass: 'dialog-crear-plan',
       data: {
-        proyectos: this.proyectos()
+        proyectos: this.proyectos(),
+        estados_aprobacion: this.estadosAprobacion()
       }
     });
 

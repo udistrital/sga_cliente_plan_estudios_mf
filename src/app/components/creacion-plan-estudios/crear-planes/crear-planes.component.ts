@@ -33,9 +33,12 @@ import { FormParams } from 'src/app/models/define-form-fields';
 import { ProyectoAcademicoService } from 'src/app/services/proyecto_academico.service';
 import { SgaMidService } from 'src/app/services/sga_mid.service';
 import { EspaciosAcademicosService } from 'src/app/services/espacios_academicos.service';
+import { NewNuxeoService } from 'src/app/services/new_nuxeo.service';
+import { PlanEstudiosService } from 'src/app/services/plan_estudios.service';
 
 interface CrearPlanesDialogData {
   proyectos: any[];
+  estados_aprobacion: any[];
 }
 
 type CampoTotal = 'creditos' | 'htd' | 'htc' | 'hta';
@@ -58,6 +61,10 @@ export class CrearPlanesComponent implements OnInit {
   private readonly projectService = inject(ProyectoAcademicoService);
 
   private readonly sgaMidService = inject(SgaMidService);
+  
+  private readonly gestorDocumentalService = inject(NewNuxeoService);
+
+  private readonly planEstudiosService = inject(PlanEstudiosService);
 
   private readonly espaciosService = inject(EspaciosAcademicosService);
 
@@ -80,6 +87,14 @@ export class CrearPlanesComponent implements OnInit {
   readonly niveles = signal<any[]>([]);
 
   readonly proyectos = signal<any[]>([]);
+
+  readonly estadosAprobacionPlan  = signal<any[]>([]);
+  
+  /**
+   * Plan de estudios creado en el backend.
+   * Conserva el Id para las siguientes operaciones.
+   */
+  readonly planEstudioCreado = signal<any | null>(null);
 
   // ---------------------------------------------------------
   // ESPACIOS ACADÉMICOS
@@ -142,6 +157,15 @@ export class CrearPlanesComponent implements OnInit {
   readonly proyecto_id = signal<number | null>(null);
 
   // ---------------------------------------------------------
+  // DOCUMENTOS
+  // ---------------------------------------------------------
+  /**
+   * ids de los documentos creados en nuxeo.
+   */
+  readonly idsDocumentosSoporte = signal<number[]>([]);
+
+
+  // ---------------------------------------------------------
   // COLUMNAS
   // ---------------------------------------------------------
 
@@ -198,6 +222,7 @@ export class CrearPlanesComponent implements OnInit {
 
     try {
       this.cargarProyectosRecibidos();
+      this.cargarEstadosAprobacionRecibidos();
 
       const niveles = await this.loadNivel();
 
@@ -235,6 +260,21 @@ export class CrearPlanesComponent implements OnInit {
     }
 
     this.proyectos.set(proyectosRecibidos);
+  }
+
+  private cargarEstadosAprobacionRecibidos(): void {
+    const estadosRecibidos = this.data?.estados_aprobacion;
+
+    if (!Array.isArray(estadosRecibidos)) {
+      console.error(
+        'Los estados de aprobación recibidos no tienen el formato esperado.'
+      );
+
+      this.estadosAprobacionPlan.set([]);
+      return;
+    }
+
+    this.estadosAprobacionPlan.set(estadosRecibidos);
   }
 
   private async loadNivel(): Promise<any[]> {
@@ -403,30 +443,96 @@ export class CrearPlanesComponent implements OnInit {
   // AVANZAR A PARAMETRIZACIÓN
   // ---------------------------------------------------------
 
+  async cargarArchivos(archivos: any[]): Promise<number[]> {
+    if (!Array.isArray(archivos) || archivos.length === 0) {
+      return [];
+    }
+
+    try {
+      const respuesta: any[] = await firstValueFrom(
+        this.gestorDocumentalService.uploadFiles(archivos)
+      );
+
+      return respuesta.map((documento: any) => {
+        const id = documento?.res?.Id;
+
+        if (id === undefined || id === null) {
+          throw new Error(
+            'La respuesta del gestor documental no contiene el ID del archivo.'
+          );
+        }
+
+        return Number(id);
+      });
+
+    } catch (error) {
+      console.error('Error cargando los documentos:', error);
+      throw error;
+    }
+  }
+
+  private prepararArchivos(): any[] {
+    const ID_TIPO_DOCUMENTO = 72;
+
+    const formulario = this.formPlanEstudio();
+
+    if (!formulario) {
+      throw new Error(
+        'No se encontró la configuración del formulario.'
+      );
+    }
+
+    const archivosLocales =
+      formulario['soportes']?.archivosLocal ?? [];
+
+    return archivosLocales
+      .filter((archivo: any) => !archivo.err)
+      .map((archivo: any) => {
+        const file: File = archivo.file;
+
+        if (!(file instanceof File)) {
+          throw new Error(
+            'Uno de los documentos adjuntos no es válido.'
+          );
+        }
+
+        return {
+          IdDocumento: ID_TIPO_DOCUMENTO,
+          nombre: file.name.split('.')[0],
+          descripcion: 'Soporte Plan de Estudios',
+          metadatos: {},
+          file
+        };
+      });
+  }
+
   async guardar(stepper: MatStepper): Promise<void> {
+
     if (this.loading()) return;
 
-    this.formGroupPlanEstudio.markAllAsTouched();
+    // ---------------------------------------------------------
+    // 1. VALIDAR FORMULARIO
+    // ---------------------------------------------------------
 
+    this.formGroupPlanEstudio.markAllAsTouched();
     this.formGroupPlanEstudio.updateValueAndValidity();
 
     if (this.formGroupPlanEstudio.invalid) {
       await this.popUpManager.showErrorAlert(
         'Debes completar correctamente todos los campos obligatorios antes de continuar.'
       );
-
       return;
     }
 
+    // ---------------------------------------------------------
+    // 2. VALIDAR PROYECTO CURRICULAR
+    // ---------------------------------------------------------
+
     const proyectoFormulario =
-      this.formGroupPlanEstudio.get(
-        'proyectoCurricular'
-      )?.value;
+      this.formGroupPlanEstudio.get('proyectoCurricular')?.value;
 
     if (proyectoFormulario) {
-      this.seleccionarProyectoCurricular(
-        proyectoFormulario
-      );
+      this.seleccionarProyectoCurricular(proyectoFormulario);
     }
 
     const proyecto = this.proyectoSeleccionado();
@@ -435,48 +541,199 @@ export class CrearPlanesComponent implements OnInit {
       await this.popUpManager.showErrorAlert(
         'Debes seleccionar un proyecto curricular.'
       );
-
       return;
     }
 
+    // ---------------------------------------------------------
+    // 3. VALIDAR NÚMERO DE SEMESTRES
+    // ---------------------------------------------------------
+
     const numeroSemestres = Number(
-      this.formGroupPlanEstudio.get(
-        'numeroSemestres'
-      )?.value
+      this.formGroupPlanEstudio.get('numeroSemestres')?.value
     );
 
-    if (
-      !Number.isInteger(numeroSemestres) ||
-      numeroSemestres <= 0
-    ) {
+    if (!Number.isInteger(numeroSemestres) || numeroSemestres <= 0) {
       await this.popUpManager.showErrorAlert(
         'Debes indicar una cantidad válida de semestres.'
       );
-
       return;
     }
 
+    // ---------------------------------------------------------
+    // 4. CONFIRMAR OPERACIÓN
+    // ---------------------------------------------------------
+
     const result = await this.popUpManager.showPopUpGeneric(
-      this.translate.instant(
-        'plan_estudios.plan_estudios'
-      ),
-      this.translate.instant(
-        'plan_estudios.seguro_crear'
-      ),
+      this.translate.instant('plan_estudios.plan_estudios'),
+      this.translate.instant('plan_estudios.seguro_crear'),
       MODALS.INFO,
       true
     );
 
     if (!result.isConfirmed) return;
 
-    // No se ejecuta POST.
-    // Solo se consulta la información y se abre el segundo paso.
+    // ---------------------------------------------------------
+    // 5. CARGAR DOCUMENTOS
+    // ---------------------------------------------------------
+    this.loading.set(true);
 
-    await this.cargarVistaEspaciosAcademicos(
-      Number(proyecto.Id),
-      numeroSemestres,
-      stepper
+    try {
+
+      // ---------------------------------------------------------
+      // 5. CARGAR DOCUMENTOS EN NUXEO
+      // ---------------------------------------------------------
+
+      let idsDocumentos = this.idsDocumentosSoporte();
+
+      // Evita volver a subir documentos si Nuxeo ya los recibió
+      // en un intento anterior.
+      if (idsDocumentos.length === 0) {
+        const archivos = this.prepararArchivos();
+        idsDocumentos = await this.cargarArchivos(archivos);
+        this.idsDocumentosSoporte.set(idsDocumentos);
+      }
+
+      console.log(
+        'IDs de documentos devueltos por Nuxeo:',
+        idsDocumentos
+      );
+
+      // ---------------------------------------------------------
+      // 6. CREAR PLAN DE ESTUDIOS
+      // ---------------------------------------------------------
+
+      let planCreado = this.planEstudioCreado();
+
+      // Evita duplicar el plan si ya se creó y posteriormente
+      // falló la consulta de espacios académicos.
+      if (!planCreado) {
+        planCreado = await this.crearPlanEstudio();
+      }
+
+      console.log('Plan disponible para continuar:', planCreado);
+
+      // ---------------------------------------------------------
+      // 7. CONSULTAR ESPACIOS Y AVANZAR
+      // ---------------------------------------------------------
+
+      await this.cargarVistaEspaciosAcademicos(
+        Number(proyecto.Id),
+        numeroSemestres,
+        stepper
+      );
+
+    } catch (error) {
+
+      console.error('Error durante la creación del plan:', error);
+
+      await this.popUpManager.showErrorAlert(
+        'No fue posible crear el plan de estudios. Verifica la información e inténtalo nuevamente.'
+      );
+
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  prepareIds2Stringify(idsArchivos: number[], nameField: string): string {
+      const result: any = {};
+      result[nameField] = idsArchivos ?? [];
+      return JSON.stringify(result);
+    }
+
+  private obtenerValoresFormulario(): any {
+    if (!this.formGroupPlanEstudio) {
+      throw new Error('El formulario todavía no ha sido inicializado.');
+    }
+    const valores = this.formGroupPlanEstudio.getRawValue();
+    console.log('Valores del formulario:', valores);
+    return valores;
+  }
+
+  private construirPlanEstudio(): any {
+    const valores = this.obtenerValoresFormulario();
+
+    const proyecto = valores.proyectoCurricular;
+
+    if (!proyecto?.Id) {
+      throw new Error(
+        'No se encontró el proyecto curricular seleccionado.'
+      );
+    }
+
+    // Buscar el estado En Edición
+    const estadoEdicion = this.estadosAprobacionPlan().find(
+      (estado: any) =>
+        estado.CodigoAbreviacion === 'ED'
     );
+
+    if (!estadoEdicion) {
+      throw new Error(
+        'No se encontró el estado de aprobación En Edición.'
+      );
+    }
+
+    // Convertir los identificadores de soportes a JSON
+    const soporteDocumental = this.prepareIds2Stringify(
+      this.idsDocumentosSoporte(),
+      'SoporteDocumental'
+    );
+
+    // Construir el objeto
+    const planEstudio = {
+      Nombre: String(valores.nombrePlanEstudio ?? '').trim(),
+      CodigoAbreaviacion: '',
+      Codigo: String(valores.codigoPlanEstudio ?? ''),
+      ProyectoAcademicoId: Number(proyecto.Id),
+      TotalCreditos: Number(valores.totalCreditosPrograma),
+      NumeroSemestres: Number(valores.numeroSemestres),
+      NumeroResolucion: Number(valores.numeroResolucion),
+      AnoResolucion: Number(valores.anioResolucion),
+      EspaciosSemestreDistribucion: '',
+      ResumenPlanEstudios: '',
+      SoporteDocumental: soporteDocumental,
+      Observacion: '',
+      RevisorId: 0,
+      RevisorRol: '',
+      Activo: true,
+      EsPlanEstudioPadre: false,
+      EstadoAprobacionId: estadoEdicion
+    };
+
+    console.log(
+      'Objeto para crear el plan de estudios:',
+      planEstudio
+    );
+
+    return planEstudio;
+  }
+
+  private async crearPlanEstudio(): Promise<any> {
+
+    const planEstudioBody = this.construirPlanEstudio();
+
+    console.log('Objeto que se enviará para crear el plan:', planEstudioBody);
+
+    const respuesta: any = await firstValueFrom(
+      this.planEstudiosService.post(
+        'plan_estudio/',
+        planEstudioBody
+      )
+    );
+
+    const planCreado = respuesta?.Data;
+    console.log(planCreado)
+    if (!planCreado?.Id) {
+      throw new Error(
+        'El backend no devolvió el identificador del plan de estudios creado.'
+      );
+    }
+
+    this.planEstudioCreado.set(planCreado);
+
+    console.log('Plan de estudios creado:', planCreado);
+    console.log('ID del plan creado:', planCreado.Id);
+    return planCreado;
   }
 
   private async cargarVistaEspaciosAcademicos(
