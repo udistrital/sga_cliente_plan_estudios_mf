@@ -32,9 +32,13 @@ import { DinamicFormGroupComponent } from './components/dinamic-form-group/dinam
 import { EvaluarPlanEstudiosComponent } from './components/evaluar-plan-estudios/evaluar-plan-estudios.component';
 import { RevisarPlanesEstudioComponent } from './components/revisar-planes-estudio/revisar-planes-estudio.component';
 import { DialogoEvaluarComponent } from './components/dialogo-evaluar/dialogo-evaluar.component';
-
+import { PaginaInicioComponent } from './components/creacion-plan-estudios/pagina-inicio/pagina-inicio.component';
+import { CrearPlanesComponent } from './components/creacion-plan-estudios/crear-planes/crear-planes.component';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 @NgModule({ declarations: [
         AppComponent,
+        PaginaInicioComponent,
+        CrearPlanesComponent,
         CreacionPlanEstudiosComponent,
         DialogVerObservacionComponent,
         SummaryPlanesEstudioComponent,
@@ -64,6 +68,7 @@ import { DialogoEvaluarComponent } from './components/dialogo-evaluar/dialogo-ev
         MatSelectModule,
         MatExpansionModule,
         MatPaginatorModule,
+        DragDropModule,
         TranslateModule.forRoot({
             loader: {
                 provide: TranslateLoader,
