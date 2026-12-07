@@ -722,6 +722,16 @@
                 {{ 'GLOBAL.salir' | translate }}
                 <mat-icon iconPositionEnd>close</mat-icon>
               </button>
+              <button
+                mat-raised-button
+                color="primary"
+                type="button"
+                [disabled]="loading()"
+                (click)="guardarDistribucionPlan()"
+              >
+                <mat-icon>save</mat-icon>
+                Guardar
+              </button>
 
             </div>
 

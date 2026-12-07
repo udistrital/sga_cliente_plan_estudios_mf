@@ -41,7 +41,19 @@ interface CrearPlanesDialogData {
   estados_aprobacion: any[];
 }
 
-type CampoTotal = 'creditos' | 'htd' | 'htc' | 'hta';
+type CampoTotal =
+  | 'creditos'
+  | 'htd'
+  | 'htc'
+  | 'hta'
+  | 'OB'
+  | 'OC'
+  | 'EI'
+  | 'EE'
+  | 'CP'
+  | 'ENFQ_TEO'
+  | 'ENFQ_PRAC'
+  | 'ENFQ_TEOPRAC';
 
 @Component({
   selector: 'app-crear-planes',
@@ -205,9 +217,16 @@ export class CrearPlanesComponent implements OnInit {
     creditos: 0,
     htd: 0,
     htc: 0,
-    hta: 0
+    hta: 0,
+    OB: 0,
+    OC: 0,
+    EI: 0,
+    EE: 0,
+    CP: 0,
+    ENFQ_TEO: 0,
+    ENFQ_PRAC: 0,
+    ENFQ_TEOPRAC: 0
   };
-  
 
   // ---------------------------------------------------------
   // INICIALIZACIÓN
@@ -1191,9 +1210,7 @@ export class CrearPlanesComponent implements OnInit {
             [`espacio_${indiceEspacio + 1}`]: {
               Id: this.obtenerIdEspacio(espacio),
               OrdenTabla: indiceEspacio + 1,
-              EspaciosRequeridos: {
-                Id: 'NA'
-              }
+              EspaciosRequeridos: null
             }
           })
         )
@@ -1201,6 +1218,34 @@ export class CrearPlanesComponent implements OnInit {
     });
 
     return resultado;
+  }
+
+  private construirResumenPlanEstudios(): any {
+    // Obtener todas las materias asignadas a los semestres.
+    const todosLosEspacios = this.dataSemestre.data.flat();
+    // Calcular la suma de todos los campos.
+    const total = this.calcularTotal(todosLosEspacios);
+    // Contar los semestres que tienen al menos una materia.
+    const numeroSemestres = this.dataSemestre.data.filter(
+      semestre => semestre.length > 0
+    ).length;
+
+    return {
+      nombre: 'TOTAL',
+      creditos: total.creditos,
+      htd: total.htd,
+      htc: total.htc,
+      hta: total.hta,
+      OB: total.OB,
+      OC: total.OC,
+      EI: total.EI,
+      EE: total.EE,
+      CP: total.CP,
+      ENFQ_TEO: total.ENFQ_TEO,
+      ENFQ_PRAC: total.ENFQ_PRAC,
+      ENFQ_TEOPRAC: total.ENFQ_TEOPRAC,
+      numero_semestres: numeroSemestres
+    };
   }
 
   private normalizarEspacio(espacio: any): any {
@@ -1234,6 +1279,7 @@ export class CrearPlanesComponent implements OnInit {
       ENFQ_TEOPRAC: Number(distribucion?.ENFQ_TEOPRAC ?? 0)
     };
   }
+
   obtenerEspaciosRequeridos(espacio: any): string {
     const requeridos = espacio?.espacios_requeridos;
 
@@ -1263,4 +1309,122 @@ export class CrearPlanesComponent implements OnInit {
 
     return String(requeridos);
   }
+
+  private construirActualizacionPlanEstudio(): any {
+    const planCreado = this.planEstudioCreado();
+    if (!planCreado?.Id) {
+      throw new Error(
+        'No existe un plan de estudios creado para actualizar.'
+      );
+    }
+    // Distribución de materias por semestre.
+    const distribucion = this.obtenerDistribucionSemestres();
+
+    // Resumen de créditos, horas y tipos de materias.
+    const resumen = this.construirResumenPlanEstudios();
+
+    // Construir el cuerpo conservando los datos originales.
+    const planActualizado = {
+      ...planCreado,
+
+      EspaciosSemestreDistribucion: JSON.stringify(distribucion),
+
+      ResumenPlanEstudios: JSON.stringify(resumen),
+
+      FechaModificacion: new Date().toISOString()
+    };
+
+    console.log(
+      'Distribución de materias:',
+      distribucion
+    );
+
+    console.log(
+      'Resumen del plan:',
+      resumen
+    );
+
+    console.log(
+      'Objeto completo para el PUT:',
+      planActualizado
+    );
+
+    return planActualizado;
+  }
+
+  
+  async guardarDistribucionPlan(): Promise<void> {
+    if (this.loading()) return;
+
+    const planCreado = this.planEstudioCreado();
+
+    // 1. Validar que exista el plan creado.
+    if (!planCreado?.Id) {
+      await this.popUpManager.showErrorAlert(
+        'No se encontró el plan de estudios que se desea actualizar.'
+      );
+      return;
+    }
+
+    // 2. Validar que existan semestres inicializados.
+    if (this.dataSemestre.data.length === 0) {
+      await this.popUpManager.showErrorAlert(
+        'No se ha inicializado la distribución de semestres.'
+      );
+      return;
+    }
+
+    // 3. Solicitar confirmación al usuario.
+    const result = await this.popUpManager.showPopUpGeneric(
+      this.translate.instant('plan_estudios.plan_estudios'),
+      '¿Está seguro de guardar los espacios académicos asignados a los semestres?',
+      MODALS.INFO,
+      true
+    );
+
+    // Si cancela, no se realiza el PUT.
+    if (!result.isConfirmed) return;
+
+    // 4. Ejecutar actualización.
+    this.loading.set(true);
+
+    try {
+      const planEstudioBody =
+        this.construirActualizacionPlanEstudio();
+
+      const respuesta: any = await firstValueFrom(
+        this.planEstudiosService.put(
+          'plan_estudio/',
+          planEstudioBody
+        )
+      );
+
+      console.log(
+        'Respuesta del PUT del plan de estudios:',
+        respuesta
+      );
+
+      // Actualizar el estado local.
+      this.planEstudioCreado.set(planEstudioBody);
+
+      // Confirmar operación.
+      await this.popUpManager.showInfoToast(
+        'La distribución de espacios académicos se guardó correctamente.'
+      );
+
+    } catch (error) {
+      console.error(
+        'Error guardando la distribución del plan:',
+        error
+      );
+
+      await this.popUpManager.showErrorAlert(
+        'No fue posible guardar la distribución de espacios académicos.'
+      );
+
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
 }
