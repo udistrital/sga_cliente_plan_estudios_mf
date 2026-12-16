@@ -1,0 +1,143 @@
+<div class="prerrequisitos-dialog">
+
+  <h2 mat-dialog-title>
+    <mat-icon>account_tree</mat-icon>
+    {{ 'plan_estudios.prerrequisitos_titulo' | translate }}
+  </h2>
+
+  <mat-dialog-content>
+
+    <p>
+      {{ 'plan_estudios.agregando_materia' | translate }}
+    </p>
+
+    <div class="materia-seleccionada">
+      <strong>{{ data.materia }}</strong>
+      <span>
+        {{ 'plan_estudios.semestre' | translate }}
+        {{ data.semestreDestino }}
+      </span>
+    </div>
+
+    <p class="pregunta-prerrequisitos">
+      {{ 'plan_estudios.pregunta_prerrequisitos' | translate }}
+    </p>
+
+    <mat-radio-group
+      [value]="tienePrerequisitos"
+      (change)="cambiarTienePrerequisitos($event.value)"
+      class="opciones-prerrequisitos">
+
+      <mat-radio-button [value]="true">
+        {{ 'plan_estudios.si_tiene_prerrequisitos' | translate }}
+      </mat-radio-button>
+
+      <mat-radio-button [value]="false">
+        {{ 'plan_estudios.no_tiene_prerrequisitos' | translate }}
+      </mat-radio-button>
+
+    </mat-radio-group>
+
+    @if (tienePrerequisitos) {
+
+      <div class="seleccion-prerrequisitos">
+
+        <p>
+          {{ 'plan_estudios.seleccionar_prerrequisitos' | translate }}
+        </p>
+
+        @if (materiasDisponibles.length > 0) {
+
+          <mat-form-field appearance="outline" class="w-100">
+
+            <mat-label>
+              {{ 'plan_estudios.materias_prerrequisito' | translate }}
+            </mat-label>
+
+            <mat-select
+              multiple
+              [value]="idsSeleccionados"
+              (selectionChange)="cambiarSeleccion($event.value)">
+
+              @for (
+                materia of materiasDisponibles;
+                track materia.id
+              ) {
+                <mat-option [value]="materia.id">
+
+                  <strong>{{ materia.codigo }}</strong>
+                  -
+                  {{ materia.nombre }}
+
+                  <span class="semestre-prerrequisito">
+                    ({{ 'plan_estudios.semestre' | translate }}
+                    {{ materia.semestre }})
+                  </span>
+
+                </mat-option>
+              }
+
+            </mat-select>
+
+            <mat-hint>
+              {{ 'plan_estudios.seleccionar_varias_materias' | translate }}
+            </mat-hint>
+
+          </mat-form-field>
+
+          @if (idsSeleccionados.length > 0) {
+            <div class="resumen-seleccion">
+
+              <mat-icon>check_circle</mat-icon>
+
+              {{ idsSeleccionados.length }}
+              {{ 'plan_estudios.materias_seleccionadas' | translate }}
+
+            </div>
+          }
+
+        } @else {
+
+          <div class="sin-prerrequisitos-disponibles">
+
+            <mat-icon>info</mat-icon>
+
+            {{ 'plan_estudios.sin_prerrequisitos_disponibles' | translate }}
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="cancelar()">
+
+      {{ 'GLOBAL.cancelar' | translate }}
+
+    </button>
+
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="confirmar()"
+      [disabled]="!puedeConfirmar">
+
+      <mat-icon>check</mat-icon>
+
+      {{ 'plan_estudios.agregar_materia' | translate }}
+
+    </button>
+
+  </mat-dialog-actions>
+
+</div>

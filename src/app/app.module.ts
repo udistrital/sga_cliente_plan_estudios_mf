@@ -23,6 +23,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatRadioModule } from '@angular/material/radio';
 import { DialogVerObservacionComponent } from './components/dialog-ver-observacion/dialog-ver-observacion.component';
 import { PlanEstudiosService } from './services/plan_estudios.service';
 import { SummaryPlanesEstudioComponent } from './components/summary-planes-estudio/summary-planes-estudio.component';
@@ -33,7 +34,8 @@ import { EvaluarPlanEstudiosComponent } from './components/evaluar-plan-estudios
 import { RevisarPlanesEstudioComponent } from './components/revisar-planes-estudio/revisar-planes-estudio.component';
 import { DialogoEvaluarComponent } from './components/dialogo-evaluar/dialogo-evaluar.component';
 import { PaginaInicioComponent } from './components/creacion-plan-estudios/pagina-inicio/pagina-inicio.component';
-import { CrearPlanesComponent } from './components/creacion-plan-estudios/crear-planes/crear-planes.component';
+import { CrearPlanesComponent } from './components/creacion-plan-estudios/pagina-inicio/crear-planes/crear-planes.component';
+import { PrerrequisitosDialogComponent } from './components/creacion-plan-estudios/pagina-inicio/crear-planes/prerrequisitos-dialog/prerrequisitos-dialog.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 @NgModule({ declarations: [
         AppComponent,
@@ -41,6 +43,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         CrearPlanesComponent,
         CreacionPlanEstudiosComponent,
         DialogVerObservacionComponent,
+        PrerrequisitosDialogComponent,
         SummaryPlanesEstudioComponent,
         VisualizarDocumentoPlanComponent,
         SafeURL,
@@ -69,6 +72,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         MatExpansionModule,
         MatPaginatorModule,
         DragDropModule,
+        MatRadioModule,
         TranslateModule.forRoot({
             loader: {
                 provide: TranslateLoader,

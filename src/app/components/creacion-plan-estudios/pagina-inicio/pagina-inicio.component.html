@@ -1,4 +1,3 @@
-
 <section class="seccion-listado" [@fadeInOut]>
 
   <!-- Encabezado -->
@@ -9,7 +8,7 @@
       </h2>
 
       <p class="descripcion-seccion">
-        Consulta los planes registrados y accede a su información.
+        {{ 'plan_estudios.descripcion_listado' | translate }}
       </p>
     </div>
   </div>
@@ -25,11 +24,10 @@
 
   <!-- Búsqueda -->
   <div class="barra-herramientas">
-
     <mat-form-field appearance="outline" class="filtro">
 
       <mat-label>
-        Buscar por nombre del plan de estudios
+        {{ 'plan_estudios.buscar_nombre_plan' | translate }}
       </mat-label>
 
       <mat-icon matPrefix>search</mat-icon>
@@ -37,7 +35,7 @@
       <input
         matInput
         [value]="filtro()"
-        placeholder="Escribe el nombre del plan de estudios..."
+        [placeholder]="'plan_estudios.placeholder_buscar_plan' | translate"
         (input)="aplicarFiltro($event)"
       />
 
@@ -46,7 +44,7 @@
           mat-icon-button
           matSuffix
           type="button"
-          aria-label="Limpiar búsqueda"
+          [attr.aria-label]="'plan_estudios.aria_limpiar_busqueda' | translate"
           (click)="limpiarFiltro()">
 
           <mat-icon>close</mat-icon>
@@ -54,16 +52,14 @@
       }
 
       <mat-hint>
-        Ingresa el nombre del plan que deseas consultar.
+        {{ 'plan_estudios.hint_buscar_plan' | translate }}
       </mat-hint>
 
     </mat-form-field>
-
   </div>
 
   <!-- Tabla -->
   <div class="tabla-contenedor">
-
     <table
       mat-table
       [dataSource]="dataPlanesEstudio"
@@ -71,7 +67,6 @@
 
       <!-- Plan de estudios -->
       <ng-container matColumnDef="plan_estudios">
-
         <th mat-header-cell *matHeaderCellDef>
           {{ 'plan_estudios.plan_estudios' | translate }}
         </th>
@@ -81,12 +76,10 @@
             {{ element.plan_estudio }}
           </span>
         </td>
-
       </ng-container>
 
       <!-- Proyecto curricular -->
       <ng-container matColumnDef="proyecto_curricular">
-
         <th mat-header-cell *matHeaderCellDef>
           {{ 'inscripcion.proyecto_curricular' | translate }}
         </th>
@@ -94,25 +87,21 @@
         <td mat-cell *matCellDef="let element">
           {{ element.proyectoCurricular }}
         </td>
-
       </ng-container>
 
       <!-- Estado del proyecto -->
       <ng-container matColumnDef="estado_proyecto">
-
         <th mat-header-cell *matHeaderCellDef>
-          Estado Proyecto
+          {{ 'plan_estudios.estado_proyecto' | translate }}
         </th>
 
         <td mat-cell *matCellDef="let element">
           {{ obtenerEstadoProyecto(element) }}
         </td>
-
       </ng-container>
 
       <!-- Resolución -->
       <ng-container matColumnDef="resolucion">
-
         <th mat-header-cell *matHeaderCellDef>
           {{ 'plan_estudios.resolucion' | translate }}
         </th>
@@ -120,12 +109,10 @@
         <td mat-cell *matCellDef="let element">
           {{ element.resolucion }}
         </td>
-
       </ng-container>
 
       <!-- Estado -->
       <ng-container matColumnDef="estado">
-
         <th mat-header-cell *matHeaderCellDef>
           {{ 'GLOBAL.estado' | translate }}
         </th>
@@ -135,12 +122,10 @@
             {{ element.estado }}
           </span>
         </td>
-
       </ng-container>
 
       <!-- Total de créditos -->
       <ng-container matColumnDef="total_creditos">
-
         <th mat-header-cell *matHeaderCellDef>
           {{ 'plan_estudios.total_creditos' | translate }}
         </th>
@@ -148,12 +133,10 @@
         <td mat-cell *matCellDef="let element">
           {{ element.totalCreditos }}
         </td>
-
       </ng-container>
 
       <!-- Plan por ciclos -->
       <ng-container matColumnDef="plan_estudios_ciclos">
-
         <th mat-header-cell *matHeaderCellDef>
           {{ 'plan_estudios.plan_estudios_ciclos' | translate }}
         </th>
@@ -161,64 +144,64 @@
         <td mat-cell *matCellDef="let element">
           {{ element.planPorCiclos }}
         </td>
-
       </ng-container>
+
       <!-- Ver / editar -->
-       
-    <ng-container matColumnDef="ver_editar">
-  <th mat-header-cell *matHeaderCellDef>
-    Acciones
-  </th>
+      <ng-container matColumnDef="ver_editar">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ 'plan_estudios.acciones' | translate }}
+        </th>
 
-  <td mat-cell *matCellDef="let element">
-    <button
-      mat-icon-button
-      [disabled]="element.ver.disabled"
-      [matTooltip]="element.ver.type === 'editar' ? 'Editar' : 'Consultar'">
+        <td mat-cell *matCellDef="let element">
+          <button
+            mat-icon-button
+            [disabled]="element.ver.disabled"
+            [matTooltip]="element.ver.type === 'editar'
+              ? ('plan_estudios.editar' | translate)
+              : ('plan_estudios.consultar' | translate)">
 
-      <mat-icon>
-        {{ element.ver.type === 'editar' ? 'edit' : 'visibility' }}
-      </mat-icon>
-    </button>
-  </td>
-</ng-container>
+            <mat-icon>
+              {{ element.ver.type === 'editar' ? 'edit' : 'visibility' }}
+            </mat-icon>
+          </button>
+        </td>
+      </ng-container>
 
-    <!-- Observaciones -->
-    <ng-container matColumnDef="observacion">
-  <th mat-header-cell *matHeaderCellDef>
-    Observaciones
-  </th>
+      <!-- Observaciones -->
+      <ng-container matColumnDef="observacion">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ 'GLOBAL.observaciones' | translate }}
+        </th>
 
-  <td mat-cell *matCellDef="let element">
-    @if (!element.ver_ob.hidden) {
-      <button
-        mat-icon-button
-        [disabled]="element.ver_ob.disabled">
+        <td mat-cell *matCellDef="let element">
+          @if (!element.ver_ob.hidden) {
+            <button
+              mat-icon-button
+              [disabled]="element.ver_ob.disabled">
 
-        <mat-icon>visibility</mat-icon>
-      </button>
-    }
-  </td>
-</ng-container>
+              <mat-icon>visibility</mat-icon>
+            </button>
+          }
+        </td>
+      </ng-container>
 
-    <!-- Enviar -->
-    <ng-container matColumnDef="enviar">
-  <th mat-header-cell *matHeaderCellDef>
-    Enviar
-  </th>
+      <!-- Enviar -->
+      <ng-container matColumnDef="enviar">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ 'plan_estudios.enviar' | translate }}
+        </th>
 
-  <td mat-cell *matCellDef="let element">
-    @if (!element.enviar.hidden) {
-      <button
-        mat-icon-button
-        [disabled]="element.enviar.disabled">
+        <td mat-cell *matCellDef="let element">
+          @if (!element.enviar.hidden) {
+            <button
+              mat-icon-button
+              [disabled]="element.enviar.disabled">
 
-        <mat-icon>send</mat-icon>
-      </button>
-    }
-  </td>
-</ng-container>
-
+              <mat-icon>send</mat-icon>
+            </button>
+          }
+        </td>
+      </ng-container>
 
       <!-- Encabezado y filas -->
       <tr
@@ -233,27 +216,24 @@
 
       <!-- Sin resultados -->
       <tr class="mat-mdc-row" *matNoDataRow>
-
         <td
           class="mat-mdc-cell mensaje-sin-datos"
           [attr.colspan]="displayedColumnsPlanesEstudio.length">
 
           @if (cargando()) {
-            Cargando planes de estudio...
+            {{ 'plan_estudios.cargando_planes' | translate }}
           } @else if (errorCarga()) {
-            No fue posible cargar los planes de estudio.
+            {{ 'plan_estudios.error_cargar_planes' | translate }}
           } @else if (hayPlanes()) {
-            No se encontraron planes que coincidan con la búsqueda.
+            {{ 'plan_estudios.sin_planes_coincidentes' | translate }}
           } @else {
-            No se encontraron planes de estudio.
+            {{ 'plan_estudios.sin_planes_estudio' | translate }}
           }
 
         </td>
-
       </tr>
 
     </table>
-
   </div>
 
   <!-- Paginación -->
@@ -263,32 +243,32 @@
     [pageSizeOptions]="[5, 10, 25, 50]"
     showFirstLastButtons>
   </mat-paginator>
+
   <!-- Acciones principales -->
-    <div
-        class="acciones-principales">
-        
-        <button
-            mat-raised-button
-            color="primary"
-            class="boton-principal"
-            type="button"
-            (click)="crearPlan()">
+  <div class="acciones-principales">
 
-            <mat-icon>add</mat-icon>
+    <button
+      mat-raised-button
+      color="primary"
+      class="boton-principal"
+      type="button"
+      (click)="crearPlan()">
 
-            {{ 'plan_estudios.crear' | translate }}
-        </button>
+      <mat-icon>add</mat-icon>
 
-        <button
-            mat-stroked-button
-            color="primary"
-            class="boton-secundario"
-            type="button">
+      {{ 'plan_estudios.crear' | translate }}
+    </button>
 
-            <mat-icon>account_tree</mat-icon>
+    <button
+      mat-stroked-button
+      color="primary"
+      class="boton-secundario"
+      type="button">
 
-            {{ 'plan_estudios.organizar' | translate }}
-        </button>
+      <mat-icon>account_tree</mat-icon>
 
-    </div>
+      {{ 'plan_estudios.organizar' | translate }}
+    </button>
+
+  </div>
 </section>

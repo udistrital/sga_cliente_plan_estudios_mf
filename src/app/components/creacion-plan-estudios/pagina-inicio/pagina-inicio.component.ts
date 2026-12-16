@@ -33,7 +33,7 @@ import { ImplicitAutenticationService } from
 import { decrypt } from 'src/utils/util-encrypt';
 
 import { MatDialog } from '@angular/material/dialog';
-import { CrearPlanesComponent } from '../crear-planes/crear-planes.component';
+import { CrearPlanesComponent } from './crear-planes/crear-planes.component';
 
 interface PlanEstudioFila extends Record<string, any> {
   Id: number;
