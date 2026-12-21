@@ -37,6 +37,7 @@ import { PaginaInicioComponent } from './components/creacion-plan-estudios/pagin
 import { CrearPlanesComponent } from './components/creacion-plan-estudios/pagina-inicio/crear-planes/crear-planes.component';
 import { PrerrequisitosDialogComponent } from './components/creacion-plan-estudios/pagina-inicio/crear-planes/prerrequisitos-dialog/prerrequisitos-dialog.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 @NgModule({ declarations: [
         AppComponent,
         PaginaInicioComponent,
@@ -73,6 +74,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         MatPaginatorModule,
         DragDropModule,
         MatRadioModule,
+        MatCheckboxModule,
         TranslateModule.forRoot({
             loader: {
                 provide: TranslateLoader,

@@ -1,0 +1,154 @@
+
+.tipo-espacio-dialog {
+
+  min-width: 300px;
+
+  h2[mat-dialog-title] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+
+    mat-icon {
+      color: var(--primary, #1976d2);
+    }
+  }
+
+  mat-dialog-content {
+    padding-top: 12px;
+  }
+
+  .espacio-seleccionado {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #dce3eb;
+    border-radius: 10px;
+    background: #f7f9fc;
+    margin-bottom: 24px;
+  }
+
+  .espacio-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #e7efff;
+    color: #2458a6;
+    flex-shrink: 0;
+
+    mat-icon {
+      font-size: 25px;
+    }
+  }
+
+  .espacio-informacion {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+
+    strong {
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .espacio-etiqueta {
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+
+  .espacio-codigo {
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .seccion-tipos {
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .descripcion {
+      color: #64748b;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+  }
+
+  .lista-tipos {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tipo-item {
+    border: 1px solid #dce3eb;
+    border-radius: 9px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+
+    &:hover {
+      background: #f5f8fc;
+      border-color: #9bb8e6;
+    }
+
+    &.seleccionado {
+      background: #edf4ff;
+      border-color: #3676cf;
+    }
+
+    mat-radio-button {
+      width: 100%;
+    }
+  }
+
+  .tipo-contenido {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 5px;
+  }
+
+  .tipo-codigo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #e8eef8;
+    color: #2458a6;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .tipo-nombre {
+    font-size: 14px;
+    color: #334155;
+  }
+
+  .sin-tipos {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 8px;
+    background: #fff8e8;
+    color: #8a641b;
+    font-size: 13px;
+  }
+
+  mat-dialog-actions {
+    padding: 12px 0 0;
+  }
+}

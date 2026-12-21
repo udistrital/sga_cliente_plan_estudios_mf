@@ -1,3 +1,4 @@
+
 <div class="prerrequisitos-dialog">
 
   <h2 mat-dialog-title>
@@ -13,6 +14,7 @@
 
     <div class="materia-seleccionada">
       <strong>{{ data.materia }}</strong>
+
       <span>
         {{ 'plan_estudios.semestre' | translate }}
         {{ data.semestreDestino }}
@@ -38,79 +40,226 @@
 
     </mat-radio-group>
 
+    
     @if (tienePrerequisitos) {
 
       <div class="seleccion-prerrequisitos">
 
-        <p>
-          {{ 'plan_estudios.seleccionar_prerrequisitos' | translate }}
-        </p>
+        <div class="section-card">
 
-        @if (materiasDisponibles.length > 0) {
-
-          <mat-form-field appearance="outline" class="w-100">
-
-            <mat-label>
-              {{ 'plan_estudios.materias_prerrequisito' | translate }}
-            </mat-label>
-
-            <mat-select
-              multiple
-              [value]="idsSeleccionados"
-              (selectionChange)="cambiarSeleccion($event.value)">
-
-              @for (
-                materia of materiasDisponibles;
-                track materia.id
-              ) {
-                <mat-option [value]="materia.id">
-
-                  <strong>{{ materia.codigo }}</strong>
-                  -
-                  {{ materia.nombre }}
-
-                  <span class="semestre-prerrequisito">
-                    ({{ 'plan_estudios.semestre' | translate }}
-                    {{ materia.semestre }})
-                  </span>
-
-                </mat-option>
-              }
-
-            </mat-select>
-
-            <mat-hint>
-              {{ 'plan_estudios.seleccionar_varias_materias' | translate }}
-            </mat-hint>
-
-          </mat-form-field>
-
-          @if (idsSeleccionados.length > 0) {
-            <div class="resumen-seleccion">
-
-              <mat-icon>check_circle</mat-icon>
-
-              {{ idsSeleccionados.length }}
-              {{ 'plan_estudios.materias_seleccionadas' | translate }}
-
+          <div class="section-card__header">
+            <div>
+              <h4>Materias disponibles</h4>
+              <p>
+                Selecciona las materias de semestres anteriores
+                que serán prerrequisitos.
+              </p>
             </div>
-          }
 
-        } @else {
-
-          <div class="sin-prerrequisitos-disponibles">
-
-            <mat-icon>info</mat-icon>
-
-            {{ 'plan_estudios.sin_prerrequisitos_disponibles' | translate }}
-
+            <div class="section-card__counter">
+              <strong>{{ idsSeleccionados.length }}</strong>
+              <span>Seleccionadas</span>
+            </div>
           </div>
 
-        }
+          @if (semestresAgrupados.length > 0) {
+
+            <mat-accordion multi class="semester-accordion">
+
+              @for (grupo of semestresAgrupados; track grupo.semestre) {
+
+                <mat-expansion-panel>
+
+                  <mat-expansion-panel-header>
+
+                    <div class="semester-title">
+
+                      <div class="semester-title__number">
+                        {{ grupo.semestre }}
+                      </div>
+
+                      <div class="semester-title__info">
+                        <strong>Semestre {{ grupo.semestre }}</strong>
+                        <span>
+                          {{ grupo.materias.length }}
+                          materias disponibles
+                        </span>
+                      </div>
+
+                    </div>
+
+                    <mat-panel-description>
+                      <span class="semester-credits">
+                        {{ contarSeleccionadas(grupo.materias) }}
+                        / {{ grupo.materias.length }} seleccionadas
+                      </span>
+                    </mat-panel-description>
+
+                  </mat-expansion-panel-header>
+
+                  <div class="semester-content">
+
+                    <div class="semester-table-toolbar">
+
+                      <span>
+                        Selecciona las materias que deseas asociar.
+                      </span>
+
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        (click)="
+                          cambiarSeleccionSemestre(
+                            grupo.materias,
+                            !semestreCompletoSeleccionado(grupo.materias)
+                          )
+                        ">
+
+                        <mat-icon>
+                          {{
+                            semestreCompletoSeleccionado(grupo.materias)
+                              ? 'deselect'
+                              : 'select_all'
+                          }}
+                        </mat-icon>
+
+                        {{
+                          semestreCompletoSeleccionado(grupo.materias)
+                            ? 'Deseleccionar todas'
+                            : 'Seleccionar todas'
+                        }}
+
+                      </button>
+
+                    </div>
+
+                    <div class="table-container">
+
+                      <table
+                        mat-table
+                        [dataSource]="grupo.materias"
+                        class="academic-table semester-table">
+
+                        <!-- Selección -->
+
+                        <ng-container matColumnDef="seleccion">
+
+                          <th mat-header-cell *matHeaderCellDef>
+                            <mat-checkbox
+                              [checked]="semestreCompletoSeleccionado(grupo.materias)"
+                              [indeterminate]="
+                                contarSeleccionadas(grupo.materias) > 0 &&
+                                !semestreCompletoSeleccionado(grupo.materias)
+                              "
+                              (change)="
+                                cambiarSeleccionSemestre(
+                                  grupo.materias,
+                                  $event.checked
+                                )
+                              ">
+                            </mat-checkbox>
+                          </th>
+
+                          <td mat-cell *matCellDef="let materia">
+                            <mat-checkbox
+                              [checked]="estaSeleccionada(materia.id)"
+                              (change)="
+                                cambiarSeleccionMateria(
+                                  materia.id,
+                                  $event.checked
+                                )
+                              ">
+                            </mat-checkbox>
+                          </td>
+
+                        </ng-container>
+
+
+                        <!-- Nombre -->
+
+                        <ng-container matColumnDef="nombre">
+
+                          <th mat-header-cell *matHeaderCellDef>
+                            Espacio académico
+                          </th>
+
+                          <td mat-cell *matCellDef="let materia">
+                            <div class="subject-name">
+                              <strong>{{ materia.nombre }}</strong>
+                            </div>
+                          </td>
+
+                        </ng-container>
+
+                        <tr
+                          mat-header-row
+                          *matHeaderRowDef="[
+                            'seleccion',
+                            'nombre',
+                          ]">
+                        </tr>
+
+                        <tr
+                          mat-row
+                          *matRowDef="
+                            let row;
+                            columns: [
+                              'seleccion',
+                              'nombre',
+                            ]
+                          "
+                          [class.selected-prerequisite-row]="
+                            estaSeleccionada(row.id)
+                          ">
+                        </tr>
+
+                      </table>
+
+                    </div>
+
+                  </div>
+
+                </mat-expansion-panel>
+
+              }
+
+            </mat-accordion>
+
+            <div class="prerequisite-summary">
+
+              <div class="prerequisite-summary__icon">
+                <mat-icon>account_tree</mat-icon>
+              </div>
+
+              <div class="prerequisite-summary__content">
+                <strong>Resumen de prerrequisitos</strong>
+                <span>
+                  {{ idsSeleccionados.length }}
+                  materias seleccionadas de
+                  {{ materiasDisponibles.length }} disponibles.
+                </span>
+              </div>
+
+            </div>
+
+          } @else {
+
+            <div class="empty-semester">
+              <mat-icon>info</mat-icon>
+              <strong>No hay materias disponibles</strong>
+              <span>
+                No se encontraron materias en los semestres anteriores.
+              </span>
+            </div>
+
+          }
+
+        </div>
 
       </div>
 
     }
+
 
   </mat-dialog-content>
 

@@ -1,0 +1,112 @@
+
+<div class="tipo-espacio-dialog">
+
+  <h2 mat-dialog-title>
+    <mat-icon>category</mat-icon>
+    Seleccionar tipo de espacio académico
+  </h2>
+
+  <mat-dialog-content>
+
+    <div class="espacio-seleccionado">
+
+      <div class="espacio-icono">
+        <mat-icon>menu_book</mat-icon>
+      </div>
+
+      <div class="espacio-informacion">
+        <span class="espacio-etiqueta">
+          Espacio académico seleccionado
+        </span>
+
+        <strong>
+          {{ data.espacio?.nombre }}
+        </strong>
+
+        <span class="espacio-codigo">
+          Código: {{ data.espacio?.codigo || 'Sin código' }}
+        </span>
+      </div>
+
+    </div>
+
+    <div class="seccion-tipos">
+
+      <h3>Selecciona la clasificación de la materia</h3>
+
+      <p class="descripcion">
+        Elige el tipo que tendrá este espacio académico
+        dentro de la distribución del plan de estudios.
+      </p>
+
+      <div
+        class="lista-tipos"
+        *ngIf="data.tipos?.length; else sinTipos"
+      >
+
+        <div
+          class="tipo-item"
+          *ngFor="let tipo of data.tipos"
+          [class.seleccionado]="tipoSeleccionado?.Id === tipo.Id"
+          (click)="seleccionarTipo(tipo)"
+        >
+
+          <mat-radio-button
+            [checked]="tipoSeleccionado?.Id === tipo.Id"
+            (change)="seleccionarTipo(tipo)"
+            [value]="tipo.Id"
+          >
+            <span class="tipo-contenido">
+
+              <span class="tipo-codigo">
+                {{ obtenerCodigo(tipo) }}
+              </span>
+
+              <span class="tipo-nombre">
+                {{ obtenerNombre(tipo) }}
+              </span>
+
+            </span>
+          </mat-radio-button>
+
+        </div>
+
+      </div>
+
+      <ng-template #sinTipos>
+        <div class="sin-tipos">
+          <mat-icon>info</mat-icon>
+          <span>
+            No hay tipos de materia disponibles.
+          </span>
+        </div>
+      </ng-template>
+
+    </div>
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button
+      mat-button
+      type="button"
+      (click)="cancelar()"
+    >
+      Cancelar
+    </button>
+
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      [disabled]="!tipoSeleccionado"
+      (click)="confirmar()"
+    >
+      <mat-icon>check</mat-icon>
+      Confirmar selección
+    </button>
+
+  </mat-dialog-actions>
+
+</div>

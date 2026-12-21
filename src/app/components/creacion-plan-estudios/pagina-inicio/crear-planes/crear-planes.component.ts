@@ -44,13 +44,33 @@ import {
   PrerrequisitosDialogResult
 } from './prerrequisitos-dialog/prerrequisitos-dialog.component';
 
+import {
+  SeleccionTipoEspacioDialogComponent
+} from './seleccion-tipo-espacio-dialog/seleccion-tipo-espacio-dialog.component';
+
 // =========================================================
-// INTERFACES Y TIPOS
+// INTERFACES
 // =========================================================
 
 interface CrearPlanesDialogData {
   proyectos: any[];
   estados_aprobacion: any[];
+}
+
+interface ElectivaExtrinseca {
+  id: string;
+  creditos: number;
+}
+
+interface Rama {
+  id: string;
+  nombre: string;
+  creditos: number;
+  tipo: number;
+  materias: string[];
+  materiasDetalle: any[];
+  semestre: number;
+  ramaOrigenId?: string | null;
 }
 
 type CodigoTipoMateria = 'OB' | 'O' | 'EE' | 'E';
@@ -77,9 +97,9 @@ type CampoTotal =
 })
 export class CrearPlanesComponent implements OnInit {
 
-  // ---------------------------------------------------------
+  // =======================================================
   // SERVICIOS
-  // ---------------------------------------------------------
+  // =======================================================
 
   private readonly translate = inject(TranslateService);
 
@@ -102,9 +122,9 @@ export class CrearPlanesComponent implements OnInit {
 
   readonly data = inject<CrearPlanesDialogData>(MAT_DIALOG_DATA);
 
-  // ---------------------------------------------------------
+  // =======================================================
   // FORMULARIO
-  // ---------------------------------------------------------
+  // =======================================================
 
   readonly formPlanEstudio = signal<FormParams | null>(null);
 
@@ -112,9 +132,9 @@ export class CrearPlanesComponent implements OnInit {
 
   readonly proyectoSeleccionado = signal<any | null>(null);
 
-  // ---------------------------------------------------------
+  // =======================================================
   // INFORMACIÓN PARAMÉTRICA
-  // ---------------------------------------------------------
+  // =======================================================
 
   readonly niveles = signal<any[]>([]);
 
@@ -126,16 +146,10 @@ export class CrearPlanesComponent implements OnInit {
 
   readonly proyecto_id = signal<number | null>(null);
 
-  // ---------------------------------------------------------
+  // =======================================================
   // ESPACIOS ACADÉMICOS
-  // ---------------------------------------------------------
+  // =======================================================
 
-  /**
-   * Catálogo de espacios académicos del proyecto.
-   *
-   * Los espacios se consultan sin asignarles clasificación
-   * ni relacionarlos automáticamente con tipos de materia.
-   */
   readonly ListEspacios = signal<any[]>([]);
 
   readonly dataEspaciosAcademicos =
@@ -150,31 +164,19 @@ export class CrearPlanesComponent implements OnInit {
     }
   }
 
-  // ---------------------------------------------------------
+  // =======================================================
   // TIPOS DE MATERIA
-  // ---------------------------------------------------------
+  // =======================================================
 
-  /**
-   * Catálogo de tipos de materia obtenido desde parámetros.
-   *
-   * Los códigos permitidos son:
-   * OB, O, EE y E.
-   */
   readonly clasesEspaciosAcademicos = signal<any[]>([]);
 
-  /**
-   * Espacio académico seleccionado desde la tabla.
-   */
   readonly espacioSeleccionado = signal<any | null>(null);
 
-  /**
-   * Tipo de materia seleccionado para el espacio.
-   */
   readonly tipoMateriaSeleccionado = signal<any | null>(null);
 
-  // ---------------------------------------------------------
+  // =======================================================
   // SEMESTRES
-  // ---------------------------------------------------------
+  // =======================================================
 
   readonly dataSemestre =
     new MatTableDataSource<any[]>([]);
@@ -186,9 +188,42 @@ export class CrearPlanesComponent implements OnInit {
 
   readonly punteroSemestrePlan = signal(0);
 
-  // ---------------------------------------------------------
+  // =======================================================
+  // ELECTIVAS EXTRÍNSECAS
+  // =======================================================
+
+  readonly mostrarFormularioElectiva = signal(false);
+
+  readonly creditosElectiva = signal<number | null>(null);
+
+  readonly electivasExtrinsecasPorSemestre =
+    signal<ElectivaExtrinseca[][]>([]);
+
+  // =======================================================
+  // RAMAS - ELECTIVAS INTRÍNSECAS
+  // =======================================================
+
+  readonly mostrarFormularioRama = signal(false);
+
+  readonly nombreRama = signal('');
+
+  readonly creditosRama = signal<number | null>(null);
+
+  readonly filtroMateriasRama = signal('');
+
+  readonly materiasSeleccionadasRama = signal<string[]>([]);
+
+  readonly ramasPorSemestreData = signal<Rama[][]>([]);
+
+  readonly modoRama = signal<'nueva' | 'continuar'>('nueva');
+
+  readonly ramaContinuaSeleccionada = signal<string | null>(null);
+
+  readonly nombreRamaContinuidad = signal('');
+
+  // =======================================================
   // ESTADO DEL COMPONENTE
-  // ---------------------------------------------------------
+  // =======================================================
 
   readonly loading = signal(false);
 
@@ -200,25 +235,20 @@ export class CrearPlanesComponent implements OnInit {
 
   readonly habilitadoGenerarPlan = signal(false);
 
-  // ---------------------------------------------------------
+  // =======================================================
   // DOCUMENTOS
-  // ---------------------------------------------------------
+  // =======================================================
 
   readonly idsDocumentosSoporte = signal<number[]>([]);
 
-  // ---------------------------------------------------------
+  // =======================================================
   // COLUMNAS DE TABLAS
-  // ---------------------------------------------------------
+  // =======================================================
 
-  /**
-   * Estas columnas deben coincidir con los matColumnDef
-   * declarados en el HTML.
-   */
   displayedColumnsEspaciosAcademicos: string[] = [
     '#',
     'codigo',
     'nombre',
-    'tipo_espacio',
     'creditos',
     'htd',
     'htc',
@@ -239,9 +269,9 @@ export class CrearPlanesComponent implements OnInit {
     'acciones'
   ];
 
-  // ---------------------------------------------------------
+  // =======================================================
   // TOTALES
-  // ---------------------------------------------------------
+  // =======================================================
 
   readonly camposTotales: CampoTotal[] = [
     'creditos',
@@ -266,9 +296,9 @@ export class CrearPlanesComponent implements OnInit {
     EE: 0
   };
 
-  // =========================================================
+  // =======================================================
   // INICIALIZACIÓN
-  // =========================================================
+  // =======================================================
 
   ngOnInit(): void {
     void this.inicializarFormulario();
@@ -279,7 +309,6 @@ export class CrearPlanesComponent implements OnInit {
 
     try {
       this.cargarProyectosRecibidos();
-
       this.cargarEstadosAprobacionRecibidos();
 
       const niveles = await this.loadNivel();
@@ -289,10 +318,7 @@ export class CrearPlanesComponent implements OnInit {
       this.crearFormulario(FORM_PLAN_ESTUDIO);
 
     } catch (error) {
-      console.error(
-        'Error inicializando formulario de plan:',
-        error
-      );
+      console.error('Error inicializando formulario:', error);
 
       await this.popUpManager.showErrorAlert(
         this.translate.instant(
@@ -306,33 +332,19 @@ export class CrearPlanesComponent implements OnInit {
   }
 
   private cargarProyectosRecibidos(): void {
-    const proyectosRecibidos = this.data?.proyectos;
+    const proyectos = this.data?.proyectos;
 
-    if (!Array.isArray(proyectosRecibidos)) {
-      console.error(
-        'Los proyectos recibidos no tienen el formato esperado.'
-      );
-
-      this.proyectos.set([]);
-      return;
-    }
-
-    this.proyectos.set(proyectosRecibidos);
+    this.proyectos.set(
+      Array.isArray(proyectos) ? proyectos : []
+    );
   }
 
   private cargarEstadosAprobacionRecibidos(): void {
-    const estadosRecibidos = this.data?.estados_aprobacion;
+    const estados = this.data?.estados_aprobacion;
 
-    if (!Array.isArray(estadosRecibidos)) {
-      console.error(
-        'Los estados de aprobación recibidos no tienen el formato esperado.'
-      );
-
-      this.estadosAprobacionPlan.set([]);
-      return;
-    }
-
-    this.estadosAprobacionPlan.set(estadosRecibidos);
+    this.estadosAprobacionPlan.set(
+      Array.isArray(estados) ? estados : []
+    );
   }
 
   private async loadNivel(): Promise<any[]> {
@@ -348,34 +360,30 @@ export class CrearPlanesComponent implements OnInit {
         ? respuesta.Data
         : [];
 
-    if (niveles.length === 0) {
-      throw new Error(
-        'No se encontraron niveles de formación.'
-      );
+    if (!niveles.length) {
+      throw new Error('No se encontraron niveles de formación.');
     }
 
     return niveles;
   }
 
   private crearFormulario(formulario: FormParams): void {
-    const formularioCopia =
+    const copia =
       UtilidadesService.hardCopy(formulario) as FormParams;
 
-    formularioCopia['nivel'].opciones =
-      this.niveles().filter(
-        nivel => nivel.NivelFormacionPadreId === null
-      );
+    copia['nivel'].opciones = this.niveles().filter(
+      nivel => nivel.NivelFormacionPadreId === null
+    );
 
-    formularioCopia['subnivel'].opciones = [];
+    copia['subnivel'].opciones = [];
+    copia['proyectoCurricular'].opciones = [];
 
-    formularioCopia['proyectoCurricular'].opciones = [];
-
-    this.formPlanEstudio.set(formularioCopia);
+    this.formPlanEstudio.set(copia);
   }
 
-  // =========================================================
-  // CAMBIOS EN LOS CAMPOS DEL FORMULARIO
-  // =========================================================
+  // =======================================================
+  // FORMULARIO DINÁMICO
+  // =======================================================
 
   cambioEn(event: any): void {
     if (!event) return;
@@ -383,26 +391,27 @@ export class CrearPlanesComponent implements OnInit {
     if (event.nivel) {
       const idNivel = Number(event.nivel.Id);
 
-      if (!Number.isFinite(idNivel)) return;
-
-      this.actualizarOpcionesPorNivel(idNivel);
+      if (Number.isFinite(idNivel)) {
+        this.actualizarOpcionesPorNivel(idNivel);
+      }
 
       return;
     }
 
     if (event.subnivel) {
       const idSubnivel = Number(event.subnivel.Id);
-
       const idNivel = this.proyecto_id();
 
-      if (!Number.isFinite(idSubnivel) || idNivel === null) {
+      if (
+        !Number.isFinite(idSubnivel) ||
+        idNivel === null
+      ) {
         return;
       }
 
-      const proyectosFiltrados =
-        this.filtrarProyectos(idNivel, idSubnivel);
-
-      this.actualizarProyectosFormulario(proyectosFiltrados);
+      this.actualizarProyectosFormulario(
+        this.filtrarProyectos(idNivel, idSubnivel)
+      );
 
       return;
     }
@@ -426,19 +435,18 @@ export class CrearPlanesComponent implements OnInit {
     idSubnivel?: number | null
   ): any[] {
     return this.proyectos().filter(proyecto => {
-      const nivelProyecto = proyecto.NivelFormacionId;
+      const nivel = proyecto.NivelFormacionId;
 
-      if (!nivelProyecto) return false;
+      if (!nivel) return false;
 
       if (idSubnivel !== null && idSubnivel !== undefined) {
-        return Number(nivelProyecto.Id) === idSubnivel;
+        return Number(nivel.Id) === idSubnivel;
       }
 
-      const nivelPrincipalProyecto =
-        nivelProyecto.NivelFormacionPadreId?.Id ??
-        nivelProyecto.Id;
+      const nivelPrincipal =
+        nivel.NivelFormacionPadreId?.Id ?? nivel.Id;
 
-      return Number(nivelPrincipalProyecto) === idNivel;
+      return Number(nivelPrincipal) === idNivel;
     });
   }
 
@@ -449,26 +457,21 @@ export class CrearPlanesComponent implements OnInit {
 
     this.proyecto_id.set(idNivel);
 
-    const subniveles = this.filtrarSubniveles(idNivel);
-
-    const proyectosFiltrados =
-      this.filtrarProyectos(idNivel);
-
-    formulario['subnivel'].opciones = subniveles;
+    formulario['subnivel'].opciones =
+      this.filtrarSubniveles(idNivel);
 
     formulario['proyectoCurricular'].opciones =
-      proyectosFiltrados;
+      this.filtrarProyectos(idNivel);
   }
 
   private actualizarProyectosFormulario(
-    proyectosFiltrados: any[]
+    proyectos: any[]
   ): void {
     const formulario = this.formPlanEstudio();
 
     if (!formulario) return;
 
-    formulario['proyectoCurricular'].opciones =
-      proyectosFiltrados;
+    formulario['proyectoCurricular'].opciones = proyectos;
   }
 
   asignarForm(event: FormGroup): void {
@@ -489,14 +492,12 @@ export class CrearPlanesComponent implements OnInit {
     this.proyectoSeleccionado.set(proyecto);
 
     const codigoProyecto = proyecto.Id;
-
     const planPorCiclos = 'No';
 
     const formulario = this.formPlanEstudio();
 
     if (formulario) {
       formulario['codigoProyecto'].valor = codigoProyecto;
-
       formulario['planPorCiclos'].valor = planPorCiclos;
     }
 
@@ -506,69 +507,58 @@ export class CrearPlanesComponent implements OnInit {
     });
   }
 
-  // =========================================================
+  // =======================================================
   // DOCUMENTOS
-  // =========================================================
+  // =======================================================
 
   async cargarArchivos(archivos: any[]): Promise<number[]> {
-    if (!Array.isArray(archivos) || archivos.length === 0) {
+    if (!Array.isArray(archivos) || !archivos.length) {
       return [];
     }
 
-    try {
-      const respuesta: any[] = await firstValueFrom(
-        this.gestorDocumentalService.uploadFiles(archivos)
-      );
+    const respuesta: any = await firstValueFrom(
+      this.gestorDocumentalService.uploadFiles(archivos)
+    );
 
-      return respuesta.map((documento: any) => {
-        const id = documento?.res?.Id;
+    const documentos = Array.isArray(respuesta)
+      ? respuesta
+      : Array.isArray(respuesta?.Data)
+        ? respuesta.Data
+        : [];
 
-        if (id === undefined || id === null) {
-          throw new Error(
-            'La respuesta del gestor documental no contiene el ID del archivo.'
-          );
-        }
+    return documentos.map((documento: any) => {
+      const id = documento?.res?.Id ?? documento?.Id;
 
-        return Number(id);
-      });
+      if (id === undefined || id === null) {
+        throw new Error(
+          'Nuxeo no devolvió el identificador del documento.'
+        );
+      }
 
-    } catch (error) {
-      console.error(
-        'Error cargando los documentos:',
-        error
-      );
-
-      throw error;
-    }
+      return Number(id);
+    });
   }
 
   private prepararArchivos(): any[] {
-    const ID_TIPO_DOCUMENTO = 72;
-
     const formulario = this.formPlanEstudio();
 
     if (!formulario) {
-      throw new Error(
-        'No se encontró la configuración del formulario.'
-      );
+      throw new Error('No se encontró el formulario.');
     }
 
-    const archivosLocales =
-      formulario['soportes']?.archivosLocal ?? [];
+    const archivos = formulario['soportes']?.archivosLocal ?? [];
 
-    return archivosLocales
+    return archivos
       .filter((archivo: any) => !archivo.err)
       .map((archivo: any) => {
         const file: File = archivo.file;
 
         if (!(file instanceof File)) {
-          throw new Error(
-            'Uno de los documentos adjuntos no es válido.'
-          );
+          throw new Error('Uno de los archivos no es válido.');
         }
 
         return {
-          IdDocumento: ID_TIPO_DOCUMENTO,
+          IdDocumento: 72,
           nombre: file.name.split('.')[0],
           descripcion: 'Soporte Plan de Estudios',
           metadatos: {},
@@ -577,22 +567,20 @@ export class CrearPlanesComponent implements OnInit {
       });
   }
 
-  // =========================================================
-  // GUARDAR PRIMER PASO
-  // =========================================================
+  // =======================================================
+  // CREAR PLAN
+  // =======================================================
 
   async guardar(stepper: MatStepper): Promise<void> {
     if (this.loading()) return;
 
     this.formGroupPlanEstudio.markAllAsTouched();
-
     this.formGroupPlanEstudio.updateValueAndValidity();
 
     if (this.formGroupPlanEstudio.invalid) {
       await this.popUpManager.showErrorAlert(
-        'Debes completar correctamente todos los campos obligatorios antes de continuar.'
+        'Debes completar correctamente todos los campos obligatorios.'
       );
-
       return;
     }
 
@@ -609,7 +597,6 @@ export class CrearPlanesComponent implements OnInit {
       await this.popUpManager.showErrorAlert(
         'Debes seleccionar un proyecto curricular.'
       );
-
       return;
     }
 
@@ -624,47 +611,38 @@ export class CrearPlanesComponent implements OnInit {
       await this.popUpManager.showErrorAlert(
         'Debes indicar una cantidad válida de semestres.'
       );
-
       return;
     }
 
-    const result = await this.popUpManager.showPopUpGeneric(
-      this.translate.instant('plan_estudios.plan_estudios'),
-      this.translate.instant('plan_estudios.seguro_crear'),
-      MODALS.INFO,
-      true
-    );
+    const confirmacion =
+      await this.popUpManager.showPopUpGeneric(
+        this.translate.instant('plan_estudios.plan_estudios'),
+        this.translate.instant('plan_estudios.seguro_crear'),
+        MODALS.INFO,
+        true
+      );
 
-    if (!result.isConfirmed) return;
+    if (!confirmacion.isConfirmed) return;
 
     this.loading.set(true);
 
     try {
-      let idsDocumentos = this.idsDocumentosSoporte();
+      let ids = this.idsDocumentosSoporte();
 
-      if (idsDocumentos.length === 0) {
+      if (!ids.length) {
         const archivos = this.prepararArchivos();
 
-        idsDocumentos = await this.cargarArchivos(archivos);
-
-        this.idsDocumentosSoporte.set(idsDocumentos);
+        if (archivos.length) {
+          ids = await this.cargarArchivos(archivos);
+          this.idsDocumentosSoporte.set(ids);
+        }
       }
 
-      console.log(
-        'IDs de documentos devueltos por Nuxeo:',
-        idsDocumentos
-      );
+      let plan = this.planEstudioCreado();
 
-      let planCreado = this.planEstudioCreado();
-
-      if (!planCreado) {
-        planCreado = await this.crearPlanEstudio();
+      if (!plan) {
+        plan = await this.crearPlanEstudio();
       }
-
-      console.log(
-        'Plan disponible para continuar:',
-        planCreado
-      );
 
       await this.cargarVistaEspaciosAcademicos(
         Number(proyecto.Id),
@@ -673,10 +651,7 @@ export class CrearPlanesComponent implements OnInit {
       );
 
     } catch (error) {
-      console.error(
-        'Error durante la creación del plan:',
-        error
-      );
+      console.error('Error creando el plan:', error);
 
       await this.popUpManager.showErrorAlert(
         'No fue posible crear el plan de estudios. Verifica la información e inténtalo nuevamente.'
@@ -691,41 +666,25 @@ export class CrearPlanesComponent implements OnInit {
     idsArchivos: number[],
     nameField: string
   ): string {
-    const result: any = {};
-
-    result[nameField] = idsArchivos ?? [];
-
-    return JSON.stringify(result);
+    return JSON.stringify({
+      [nameField]: idsArchivos ?? []
+    });
   }
 
   private obtenerValoresFormulario(): any {
-    if (!this.formGroupPlanEstudio) {
-      throw new Error(
-        'El formulario todavía no ha sido inicializado.'
-      );
-    }
-
-    const valores = this.formGroupPlanEstudio.getRawValue();
-
-    console.log('Valores del formulario:', valores);
-
-    return valores;
+    return this.formGroupPlanEstudio.getRawValue();
   }
 
   private construirPlanEstudio(): any {
     const valores = this.obtenerValoresFormulario();
-
     const proyecto = valores.proyectoCurricular;
 
     if (!proyecto?.Id) {
-      throw new Error(
-        'No se encontró el proyecto curricular seleccionado.'
-      );
+      throw new Error('No se seleccionó un proyecto curricular.');
     }
 
     const estadoEdicion = this.estadosAprobacionPlan().find(
-      (estado: any) =>
-        estado.CodigoAbreviacion === 'ED'
+      estado => estado.CodigoAbreviacion === 'ED'
     );
 
     if (!estadoEdicion) {
@@ -734,105 +693,59 @@ export class CrearPlanesComponent implements OnInit {
       );
     }
 
-    const soporteDocumental = this.prepareIds2Stringify(
-      this.idsDocumentosSoporte(),
-      'SoporteDocumental'
-    );
-
-    const planEstudio = {
-      Nombre: String(
-        valores.nombrePlanEstudio ?? ''
-      ).trim(),
-
+    return {
+      Nombre: String(valores.nombrePlanEstudio ?? '').trim(),
       CodigoAbreaviacion: '',
-
-      Codigo: String(
-        valores.codigoPlanEstudio ?? ''
-      ),
-
+      Codigo: String(valores.codigoPlanEstudio ?? ''),
       ProyectoAcademicoId: Number(proyecto.Id),
-
-      TotalCreditos: Number(
-        valores.totalCreditosPrograma
-      ),
-
-      NumeroSemestres: Number(
-        valores.numeroSemestres
-      ),
-
-      NumeroResolucion: Number(
-        valores.numeroResolucion
-      ),
-
-      AnoResolucion: Number(
-        valores.anioResolucion
-      ),
-
+      TotalCreditos: Number(valores.totalCreditosPrograma),
+      NumeroSemestres: Number(valores.numeroSemestres),
+      NumeroResolucion: Number(valores.numeroResolucion),
+      AnoResolucion: Number(valores.anioResolucion),
       EspaciosSemestreDistribucion: '',
-
       ResumenPlanEstudios: '',
-
-      SoporteDocumental: soporteDocumental,
-
+      SoporteDocumental: this.prepareIds2Stringify(
+        this.idsDocumentosSoporte(),
+        'SoporteDocumental'
+      ),
       Observacion: '',
-
       RevisorId: 0,
-
       RevisorRol: '',
-
       Activo: true,
-
       EsPlanEstudioPadre: false,
-
       EstadoAprobacionId: estadoEdicion
     };
-
-    console.log(
-      'Objeto para crear el plan de estudios:',
-      planEstudio
-    );
-
-    return planEstudio;
   }
 
   private async crearPlanEstudio(): Promise<any> {
-    const planEstudioBody = this.construirPlanEstudio();
+    const body = this.construirPlanEstudio();
 
     const respuesta: any = await firstValueFrom(
-      this.planEstudiosService.post(
-        'plan_estudio/',
-        planEstudioBody
-      )
+      this.planEstudiosService.post('plan_estudio/', body)
     );
 
-    const planCreado = respuesta?.Data;
+    const plan = respuesta?.Data;
 
-    if (!planCreado?.Id) {
+    if (!plan?.Id) {
       throw new Error(
-        'El backend no devolvió el identificador del plan de estudios creado.'
+        'El backend no devolvió el ID del plan creado.'
       );
     }
 
-    this.planEstudioCreado.set(planCreado);
+    this.planEstudioCreado.set(plan);
 
-    console.log('Plan de estudios creado:', planCreado);
-
-    console.log('ID del plan creado:', planCreado.Id);
-
-    return planCreado;
+    return plan;
   }
 
-  // =========================================================
-  // CARGAR VISTA DE ESPACIOS ACADÉMICOS
-  // =========================================================
+  // =======================================================
+  // CARGAR VISTA DE ESPACIOS
+  // =======================================================
 
   private async cargarVistaEspaciosAcademicos(
     idProyecto: number,
     numeroSemestres: number,
     stepper: MatStepper
   ): Promise<void> {
-    this.loading.set(true);
-
     try {
       await Promise.all([
         this.consultarEspaciosAcademicos(idProyecto),
@@ -842,162 +755,136 @@ export class CrearPlanesComponent implements OnInit {
       this.inicializarSemestres(numeroSemestres);
 
       this.modoCreacion.set(false);
-
       this.enEdicionPlanEstudio.set(false);
 
       stepper.next();
 
     } catch (error) {
-      console.error(
-        'Error cargando espacios académicos:',
-        error
-      );
+      console.error('Error cargando espacios:', error);
 
       await this.popUpManager.showErrorAlert(
         'No fue posible consultar los espacios académicos o los tipos de materia.'
       );
 
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
-  // =========================================================
-  // CONSULTAR ESPACIOS ACADÉMICOS
-  // =========================================================
-
-  /**
-   * Consulta los espacios académicos del proyecto.
-   *
-   * No se consulta ni se utiliza el catálogo de tipos
-   * para clasificar o modificar los espacios.
-   */
-  private async consultarEspaciosAcademicos(
-    idProyecto: number
-  ): Promise<any[]> {
-    try {
-      const respuesta: any = await firstValueFrom(
-        this.espaciosService.get(
-          // `espacio-academico?query=proyecto_academico_0001111id:${idProyecto}`
-          `espacio-academico?query=proyecto_academico_id:26`
-        )
-      );
-
-      const espacios = Array.isArray(respuesta?.Data)
-        ? respuesta.Data
-        : [];
-
-      const espaciosNormalizados = espacios.map(
-        (espacio: any) => this.normalizarEspacio(espacio)
-      );
-
-      this.ListEspacios.set(espaciosNormalizados);
-
-      this.actualizarEspaciosDisponibles();
-
-      console.log(
-        'Espacios académicos disponibles:',
-        espaciosNormalizados
-      );
-
-      return espaciosNormalizados;
-
-    } catch (error) {
-      console.error(
-        'Error consultando espacios académicos:',
-        error
-      );
-
-      this.ListEspacios.set([]);
-
-      this.dataEspaciosAcademicos.data = [];
-
       throw error;
     }
   }
 
-  /**
-   * Normaliza únicamente la información propia
-   * del espacio académico.
-   */
+  // =======================================================
+  // CONSULTAR ESPACIOS ACADÉMICOS
+  // =======================================================
+
+  private async consultarEspaciosAcademicos(
+    idProyecto: number
+  ): Promise<any[]> {
+    if (!Number.isSafeInteger(idProyecto) || idProyecto <= 0) {
+      throw new Error('El ID del proyecto no es válido.');
+    }
+
+    const respuesta: any = await firstValueFrom(
+      this.espaciosService.get(
+        `espacio-academico?query=proyecto_academico_id:${idProyecto}`
+      )
+    );
+
+    const espacios = Array.isArray(respuesta)
+      ? respuesta
+      : Array.isArray(respuesta?.Data)
+        ? respuesta.Data
+        : [];
+
+    const normalizados = espacios.map(
+      (espacio: any) => this.normalizarEspacio(espacio)
+    );
+
+    this.ListEspacios.set(normalizados);
+
+    this.actualizarEspaciosDisponibles();
+
+    return normalizados;
+  }
+
+  private normalizarHora(valor: any): number | null {
+    if (
+      valor === null ||
+      valor === undefined ||
+      String(valor).trim() === ''
+    ) {
+      return null;
+    }
+
+    const numero = Number(valor);
+
+    return Number.isFinite(numero) ? numero : null;
+  }
+
+  private obtenerValorHora(
+    distribucion: any,
+    mayuscula: string,
+    minuscula: string,
+    espacio: any
+  ): any {
+    if (
+      distribucion &&
+      Object.prototype.hasOwnProperty.call(distribucion, mayuscula)
+    ) {
+      return distribucion[mayuscula];
+    }
+
+    if (
+      distribucion &&
+      Object.prototype.hasOwnProperty.call(distribucion, minuscula)
+    ) {
+      return distribucion[minuscula];
+    }
+
+    if (
+      espacio &&
+      Object.prototype.hasOwnProperty.call(espacio, minuscula)
+    ) {
+      return espacio[minuscula];
+    }
+
+    return null;
+  }
+
   private normalizarEspacio(espacio: any): any {
     const distribucion = espacio?.distribucion_horas ?? {};
 
-    const id =
-      espacio?._id ??
-      espacio?.Id ??
-      espacio?.id ??
-      '';
-
     return {
       ...espacio,
-
-      Id: String(id),
-
+      Id: String(
+        espacio?._id ??
+        espacio?.Id ??
+        espacio?.id ??
+        ''
+      ),
       codigo: espacio?.codigo ?? '',
-
-      codigo_abreviacion:
-        espacio?.codigo_abreviacion ?? '',
-
+      codigo_abreviacion: espacio?.codigo_abreviacion ?? '',
       nombre: espacio?.nombre ?? 'Sin nombre',
-
-      creditos: Number(
-        espacio?.creditos ?? 0
+      creditos: Number(espacio?.creditos ?? 0),
+      htd: this.normalizarHora(
+        this.obtenerValorHora(distribucion, 'HTD', 'htd', espacio)
       ),
-
-      htd: Number(
-        distribucion?.HTD ??
-        distribucion?.htd ??
-        0
+      htc: this.normalizarHora(
+        this.obtenerValorHora(distribucion, 'HTC', 'htc', espacio)
       ),
-
-      htc: Number(
-        distribucion?.HTC ??
-        distribucion?.htc ??
-        0
+      hta: this.normalizarHora(
+        this.obtenerValorHora(distribucion, 'HTA', 'hta', espacio)
       ),
-
-      hta: Number(
-        distribucion?.HTA ??
-        distribucion?.hta ??
-        0
-      ),
-
-      // Estos campos se asignan al seleccionar el tipo.
       tipo_materia_id: null,
-
       tipo_materia_str: null,
-
-      // Los prerrequisitos se asignan al agregar al semestre.
-      EspaciosRequeridos: {
-        Id: 'NA'
-      },
-
-      ENFQ_TEO: Number(
-        distribucion?.ENFQ_TEO ?? 0
-      ),
-
-      ENFQ_PRAC: Number(
-        distribucion?.ENFQ_PRAC ?? 0
-      ),
-
-      ENFQ_TEOPRAC: Number(
-        distribucion?.ENFQ_TEOPRAC ?? 0
-      )
+      EspaciosRequeridos: { Id: 'NA' },
+      ENFQ_TEO: Number(distribucion?.ENFQ_TEO ?? 0),
+      ENFQ_PRAC: Number(distribucion?.ENFQ_PRAC ?? 0),
+      ENFQ_TEOPRAC: Number(distribucion?.ENFQ_TEOPRAC ?? 0)
     };
   }
 
-  // =========================================================
+  // =======================================================
   // CONSULTAR TIPOS DE MATERIA
-  // =========================================================
+  // =======================================================
 
-  /**
-   * Consulta los tipos de materia desde el catálogo
-   * de parámetros TipoParametroId 51.
-   *
-   * No realiza cruces con los espacios académicos.
-   * Únicamente alimenta la tabla de selección del HTML.
-   */
   private async consultarTiposMateria(): Promise<any[]> {
     const respuesta: any = await firstValueFrom(
       this.parametrosService.get(
@@ -1021,62 +908,53 @@ export class CrearPlanesComponent implements OnInit {
 
         return {
           ...parametro,
-
           Id: Number(parametro.Id),
-
           CodigoAbreviacion: codigo
         };
       })
-      .filter((tipo: any) => {
-        return (
-          Number.isSafeInteger(tipo.Id) &&
-          tipo.Id > 0 &&
-          ['OB', 'O', 'EE', 'E'].includes(
-            tipo.CodigoAbreviacion
-          )
-        );
-      });
-
-    if (tipos.length === 0) {
-      throw new Error(
-        'No se encontraron tipos de materia disponibles.'
+      .filter((tipo: any) =>
+        Number.isSafeInteger(tipo.Id) &&
+        tipo.Id > 0 &&
+        ['OB', 'O', 'EE', 'E'].includes(tipo.CodigoAbreviacion)
       );
+
+    if (!tipos.length) {
+      throw new Error('No se encontraron tipos de materia.');
     }
 
     this.clasesEspaciosAcademicos.set(tipos);
 
-    console.log(
-      'Tipos de materia disponibles:',
-      tipos
-    );
-
     return tipos;
   }
 
-  // =========================================================
+  // =======================================================
   // INICIALIZAR SEMESTRES
-  // =========================================================
+  // =======================================================
 
-  private inicializarSemestres(
-    cantidadSemestres: number
-  ): void {
-    const semestres: any[][] = Array.from(
-      { length: cantidadSemestres },
+  private inicializarSemestres(cantidad: number): void {
+    this.dataSemestre.data = Array.from(
+      { length: cantidad },
       () => []
     );
 
-    this.dataSemestre.data = semestres;
+    this.electivasExtrinsecasPorSemestre.set(
+      Array.from({ length: cantidad }, () => [])
+    );
+
+    this.ramasPorSemestreData.set(
+      Array.from({ length: cantidad }, () => [])
+    );
 
     this.punteroSemestrePlan.set(0);
-
     this.numSemestresCompletado.set(true);
 
     this.espacioSeleccionado.set(null);
-
     this.tipoMateriaSeleccionado.set(null);
 
-    this.actualizarEspaciosDisponibles();
+    this.cancelarElectivaExtrinseca();
+    this.cancelarRama();
 
+    this.actualizarEspaciosDisponibles();
     this.actualizarTotales();
   }
 
@@ -1090,15 +968,642 @@ export class CrearPlanesComponent implements OnInit {
 
     this.punteroSemestrePlan.set(numero);
 
-    // Limpiar la selección cuando cambia el semestre.
     this.espacioSeleccionado.set(null);
-
     this.tipoMateriaSeleccionado.set(null);
+
+    this.cancelarRama();
+    this.cancelarElectivaExtrinseca();
   }
 
-  // =========================================================
+  // =======================================================
+  // ELECTIVAS EXTRÍNSECAS
+  // =======================================================
+
+  agregarElectivaExtrinseca(): void {
+    const indice = this.punteroSemestrePlan();
+
+    if (
+      indice < 0 ||
+      indice >= this.dataSemestre.data.length
+    ) {
+      return;
+    }
+
+    this.creditosElectiva.set(null);
+    this.mostrarFormularioElectiva.set(true);
+  }
+
+  cambiarCreditosElectiva(event: Event | number | string): void {
+    const valor = typeof event === 'number' || typeof event === 'string'
+      ? String(event)
+      : (event.target as HTMLInputElement)?.value ?? '';
+
+    if (!valor.trim()) {
+      this.creditosElectiva.set(null);
+      return;
+    }
+
+    const creditos = Number(valor);
+
+    this.creditosElectiva.set(
+      Number.isFinite(creditos) ? creditos : null
+    );
+  }
+
+  cancelarElectivaExtrinseca(): void {
+    this.creditosElectiva.set(null);
+    this.mostrarFormularioElectiva.set(false);
+  }
+
+  mensajeErrorCreditosElectiva(): string {
+    const creditos = this.creditosElectiva();
+
+    if (creditos === null) {
+      return 'Debes ingresar los créditos.';
+    }
+
+    if (!Number.isFinite(creditos)) {
+      return 'Ingresa un número válido.';
+    }
+
+    if (creditos <= 0) {
+      return 'Los créditos deben ser mayores que cero.';
+    }
+
+    if (!Number.isInteger(creditos)) {
+      return 'Los créditos deben ser enteros.';
+    }
+
+    return '';
+  }
+
+  esElectivaValida(): boolean {
+    return this.mensajeErrorCreditosElectiva() === '';
+  }
+
+  async confirmarElectivaExtrinseca(): Promise<void> {
+    const indice = this.punteroSemestrePlan();
+    const creditos = this.creditosElectiva();
+
+    if (
+      indice < 0 ||
+      indice >= this.dataSemestre.data.length
+    ) {
+      return;
+    }
+
+    if (!this.esElectivaValida()) {
+      await this.popUpManager.showErrorAlert(
+        this.mensajeErrorCreditosElectiva()
+      );
+      return;
+    }
+
+    const nuevasElectivas =
+      this.electivasExtrinsecasPorSemestre().map(
+        electivas => [...electivas]
+      );
+
+    const id = `ee-${indice}-${Date.now()}`;
+
+    nuevasElectivas[indice].push({
+      id,
+      creditos: Number(creditos)
+    });
+
+    this.electivasExtrinsecasPorSemestre.set(
+      nuevasElectivas
+    );
+
+    const fila = {
+      Id: id,
+      _esElectivaExtrinseca: true,
+      nombre: 'Electiva extrínseca',
+      codigo: '',
+      codigo_abreviacion: '',
+      tipo_materia_id: null,
+      tipo_materia_str: 'EE',
+      tipo_espacio: 'Electivo extrínseco',
+      creditos: Number(creditos),
+      htd: null,
+      htc: null,
+      hta: null,
+      EspaciosRequeridos: null
+    };
+
+    const semestres = this.dataSemestre.data.map(
+      semestre => [...semestre]
+    );
+
+    semestres[indice].unshift(fila);
+
+    this.dataSemestre.data = semestres;
+
+    this.cancelarElectivaExtrinseca();
+
+    this.actualizarEspaciosDisponibles();
+    this.actualizarTotales();
+
+    await this.popUpManager.showInfoToast(
+      'La electiva extrínseca se agregó correctamente.'
+    );
+  }
+
+  private obtenerIdTipoElectivaExtrinseca(): number {
+    const tipo = this.clasesEspaciosAcademicos().find(
+      item => item.CodigoAbreviacion === 'EE'
+    );
+
+    const id = Number(tipo?.Id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('No se encontró el tipo EE.');
+    }
+
+    return id;
+  }
+
+  // =======================================================
+  // RAMAS - ELECTIVAS INTRÍNSECAS
+  // =======================================================
+
+  crearRama(): void {
+    this.limpiarFormularioRama();
+    this.mostrarFormularioRama.set(true);
+  }
+
+  ramasPorSemestre(numero?: number): Rama[] {
+    const indice = numero ?? this.punteroSemestrePlan();
+
+    return this.ramasPorSemestreData()[indice] ?? [];
+  }
+
+  ramasAnterioresDisponibles(): Rama[] {
+    const indiceActual = this.punteroSemestrePlan();
+
+    if (indiceActual <= 0) {
+      return [];
+    }
+
+    const anteriores = this.ramasPorSemestreData()
+      .slice(0, indiceActual)
+      .flat();
+
+    const continuadasEnActual = new Set(
+      this.ramasPorSemestre()
+        .map(rama => rama.ramaOrigenId)
+        .filter((id): id is string => !!id)
+    );
+
+    return anteriores.filter(
+      rama => !continuadasEnActual.has(rama.id)
+    );
+  }
+
+  cambiarModoRama(modo: any): void {
+    const valor = String(modo ?? '').toLowerCase();
+
+    this.modoRama.set(
+      valor.includes('continu') ? 'continuar' : 'nueva'
+    );
+
+    this.ramaContinuaSeleccionada.set(null);
+    this.nombreRamaContinuidad.set('');
+    this.nombreRama.set('');
+    this.creditosRama.set(null);
+    this.materiasSeleccionadasRama.set([]);
+    this.filtroMateriasRama.set('');
+  }
+
+  seleccionarContinuidadRama(valor: any): void {
+    const id = typeof valor === 'object'
+      ? String(valor?.id ?? valor?.Id ?? '')
+      : String(valor ?? '');
+
+    const rama = this.ramasAnterioresDisponibles().find(
+      item => item.id === id
+    );
+
+    if (!rama) {
+      this.ramaContinuaSeleccionada.set(null);
+      this.nombreRamaContinuidad.set('');
+      this.creditosRama.set(null);
+      this.materiasSeleccionadasRama.set([]);
+      return;
+    }
+
+    this.ramaContinuaSeleccionada.set(rama.id);
+
+    const nombreBase = this.obtenerNombreBaseRama(rama.nombre);
+
+    this.nombreRamaContinuidad.set(
+      this.generarNombreContinuidad(
+        nombreBase,
+        this.contarContinuidades(nombreBase) + 1
+      )
+    );
+
+    this.nombreRama.set(this.nombreRamaContinuidad());
+
+    this.creditosRama.set(rama.creditos);
+
+    this.materiasSeleccionadasRama.set(
+      [...rama.materias]
+    );
+  }
+
+  cambiarNombreRama(event: Event | string): void {
+    const valor = typeof event === 'string'
+      ? event
+      : (event.target as HTMLInputElement)?.value ?? '';
+
+    this.nombreRama.set(valor);
+
+    if (this.modoRama() === 'continuar') {
+      this.nombreRamaContinuidad.set(valor);
+    }
+  }
+
+  cambiarCreditosRama(event: Event | number | string): void {
+    const valor = typeof event === 'number' || typeof event === 'string'
+      ? String(event)
+      : (event.target as HTMLInputElement)?.value ?? '';
+
+    if (!valor.trim()) {
+      this.creditosRama.set(null);
+      this.materiasSeleccionadasRama.set([]);
+      return;
+    }
+
+    const creditos = Number(valor);
+
+    this.creditosRama.set(
+      Number.isFinite(creditos) ? creditos : null
+    );
+
+    const idsDisponibles = new Set(
+      this.materiasDisponiblesRama().map(
+        materia => this.obtenerIdEspacio(materia)
+      )
+    );
+
+    this.materiasSeleccionadasRama.set(
+      this.materiasSeleccionadasRama().filter(
+        id => idsDisponibles.has(id)
+      )
+    );
+  }
+
+  materiasDisponiblesRama(): any[] {
+    const creditos = this.creditosRama();
+
+    if (
+      creditos === null ||
+      !Number.isFinite(creditos) ||
+      creditos <= 0
+    ) {
+      return [];
+    }
+
+    const indice = this.punteroSemestrePlan();
+
+    const idsAsignados = new Set(
+      this.dataSemestre.data
+        .slice(0, indice + 1)
+        .flat()
+        .filter(espacio => !espacio?._esElectivaExtrinseca)
+        .map(espacio => this.obtenerIdEspacio(espacio))
+    );
+
+    const idsUsadosEnOtrasRamas = new Set(
+      this.ramasPorSemestre()
+        .filter(
+          rama => rama.id !== this.ramaContinuaSeleccionada()
+        )
+        .flatMap(rama => rama.materias)
+    );
+
+    const filtro = this.filtroMateriasRama()
+      .trim()
+      .toLowerCase();
+
+    return this.ListEspacios().filter(espacio => {
+      const id = this.obtenerIdEspacio(espacio);
+
+      const mismoCredito =
+        Number(espacio.creditos) === Number(creditos);
+
+      const noAsignada = !idsAsignados.has(id);
+
+      const noUsadaEnOtraRama =
+        !idsUsadosEnOtrasRamas.has(id);
+
+      const coincideFiltro =
+        !filtro ||
+        String(espacio.codigo ?? '')
+          .toLowerCase()
+          .includes(filtro) ||
+        String(espacio.nombre ?? '')
+          .toLowerCase()
+          .includes(filtro);
+
+      return (
+        id !== '' &&
+        mismoCredito &&
+        noAsignada &&
+        noUsadaEnOtraRama &&
+        coincideFiltro
+      );
+    });
+  }
+
+  filtrarMateriasRama(event: Event | string): void {
+    const valor = typeof event === 'string'
+      ? event
+      : (event.target as HTMLInputElement)?.value ?? '';
+
+    this.filtroMateriasRama.set(valor);
+  }
+
+  esMateriaSeleccionadaRama(materia: any): boolean {
+    const id = typeof materia === 'object'
+      ? this.obtenerIdEspacio(materia)
+      : String(materia);
+
+    return this.materiasSeleccionadasRama().includes(id);
+  }
+
+  toggleMateriaRama(materia: any, seleccionado?: boolean): void {
+    const id = typeof materia === 'object'
+      ? this.obtenerIdEspacio(materia)
+      : String(materia);
+
+    if (!id) return;
+
+    const seleccionadas = this.materiasSeleccionadasRama();
+
+    if (seleccionado !== undefined) {
+      if (seleccionado && !seleccionadas.includes(id)) {
+        this.materiasSeleccionadasRama.set([
+          ...seleccionadas,
+          id
+        ]);
+      } else if (!seleccionado) {
+        this.materiasSeleccionadasRama.set(
+          seleccionadas.filter(item => item !== id)
+        );
+      }
+
+      return;
+    }
+
+    if (seleccionadas.includes(id)) {
+      this.materiasSeleccionadasRama.set(
+        seleccionadas.filter(item => item !== id)
+      );
+    } else {
+      this.materiasSeleccionadasRama.set([
+        ...seleccionadas,
+        id
+      ]);
+    }
+  }
+
+  esConfiguracionRamaValida(): boolean {
+    const creditos = this.creditosRama();
+
+    if (
+      creditos === null ||
+      !Number.isInteger(creditos) ||
+      creditos <= 0
+    ) {
+      return false;
+    }
+
+    if (this.modoRama() === 'continuar') {
+      return !!this.ramaContinuaSeleccionada();
+    }
+
+    return true;
+  }
+
+  esRamaValida(): boolean {
+    const nombre = this.nombreRama().trim();
+    const creditos = this.creditosRama();
+
+    if (!nombre) return false;
+
+    if (
+      creditos === null ||
+      !Number.isInteger(creditos) ||
+      creditos <= 0
+    ) {
+      return false;
+    }
+
+    if (this.materiasSeleccionadasRama().length === 0) {
+      return false;
+    }
+
+    if (
+      this.modoRama() === 'continuar' &&
+      !this.ramaContinuaSeleccionada()
+    ) {
+      return false;
+    }
+
+    const idsDisponibles = new Set(
+      this.materiasDisponiblesRama().map(
+        materia => this.obtenerIdEspacio(materia)
+      )
+    );
+
+    return this.materiasSeleccionadasRama().every(
+      id => idsDisponibles.has(id)
+    );
+  }
+  private obtenerMateriasDetalle(ids: string[]): any[] {
+    return ids
+      .map(id => {
+        const espacio = this.ListEspacios().find(
+          materia => this.obtenerIdEspacio(materia) === String(id)
+        );
+
+        if (!espacio) return null;
+
+        return {
+          ...espacio,
+          Id: this.obtenerIdEspacio(espacio),
+          codigo: espacio.codigo ?? '',
+          nombre: espacio.nombre ?? 'Sin nombre',
+          creditos: Number(espacio.creditos ?? 0)
+        };
+      })
+      .filter((materia): materia is any => materia !== null);
+  }
+
+  async confirmarRama(): Promise<void> {
+  if (!this.esRamaValida()) {
+    await this.popUpManager.showErrorAlert(
+      'Completa la información de la rama y selecciona al menos una materia con los créditos correspondientes.'
+    );
+    return;
+  }
+
+  const indice = this.punteroSemestrePlan();
+
+  const tipo = this.obtenerIdTipoElectivaIntrinseca();
+
+  const materias = [...this.materiasSeleccionadasRama()];
+
+  const materiasDetalle = this.obtenerMateriasDetalle(materias);
+
+  if (materiasDetalle.length !== materias.length) {
+    await this.popUpManager.showErrorAlert(
+      'No fue posible recuperar el detalle de todas las materias seleccionadas.'
+    );
+    return;
+  }
+
+  const ramaOrigenId =
+    this.modoRama() === 'continuar'
+      ? this.ramaContinuaSeleccionada()
+      : null;
+
+  const nuevaRama: Rama = {
+    id: `rama-${indice}-${Date.now()}`,
+    nombre: this.nombreRama().trim(),
+    creditos: Number(this.creditosRama()),
+    tipo,
+    materias,
+    materiasDetalle,
+    semestre: indice + 1,
+    ramaOrigenId
+  };
+
+  const ramasActuales = this.ramasPorSemestreData().map(
+    ramas => [...ramas]
+  );
+
+  if (!ramasActuales[indice]) {
+    ramasActuales[indice] = [];
+  }
+
+  ramasActuales[indice].push(nuevaRama);
+
+  this.ramasPorSemestreData.set(ramasActuales);
+
+  this.cancelarRama();
+  this.actualizarTotales();
+
+  await this.popUpManager.showInfoToast(
+    'La rama se agregó correctamente al semestre.'
+  );
+}
+
+  eliminarRama(rama: Rama | string, numero?: number): void {
+    const id = typeof rama === 'string'
+      ? rama
+      : rama?.id;
+
+    if (!id) return;
+
+    // Si el HTML envía el semestre, se utiliza ese índice.
+    // Si no, se utiliza el semestre seleccionado.
+    const indice = numero ?? this.punteroSemestrePlan();
+
+    const ramasActuales = this.ramasPorSemestreData().map(
+      ramas => [...ramas]
+    );
+
+    if (!ramasActuales[indice]) return;
+
+    ramasActuales[indice] = ramasActuales[indice].filter(
+      item => item.id !== id
+    );
+
+    this.ramasPorSemestreData.set(ramasActuales);
+
+    this.actualizarTotales();
+  }
+
+  cancelarRama(): void {
+    this.limpiarFormularioRama();
+    this.mostrarFormularioRama.set(false);
+  }
+
+  private limpiarFormularioRama(): void {
+    this.nombreRama.set('');
+    this.creditosRama.set(null);
+    this.filtroMateriasRama.set('');
+    this.materiasSeleccionadasRama.set([]);
+    this.ramaContinuaSeleccionada.set(null);
+    this.nombreRamaContinuidad.set('');
+    this.modoRama.set('nueva');
+  }
+
+  private obtenerIdTipoElectivaIntrinseca(): number {
+    const tipo = this.clasesEspaciosAcademicos().find(
+      item =>
+        String(item.CodigoAbreviacion ?? '')
+          .trim()
+          .toUpperCase() === 'E'
+    );
+
+    const id = Number(tipo?.Id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error(
+        'No se encontró el parámetro correspondiente a la electiva intrínseca.'
+      );
+    }
+
+    return id;
+  }
+
+  private obtenerNombreBaseRama(nombre: string): string {
+    return String(nombre ?? '')
+      .replace(/\s+(I|II|III|IV|V|VI|VII|VIII|IX|X)$/i, '')
+      .trim();
+  }
+
+  private contarContinuidades(nombreBase: string): number {
+    const nombreNormalizado = nombreBase.toLowerCase();
+
+    return this.ramasPorSemestreData()
+      .flat()
+      .filter(rama =>
+        this.obtenerNombreBaseRama(rama.nombre).toLowerCase() ===
+        nombreNormalizado
+      )
+      .length;
+  }
+
+  private generarNombreContinuidad(
+    nombre: string,
+    numero: number
+  ): string {
+    const romanos: Record<number, string> = {
+      1: 'I',
+      2: 'II',
+      3: 'III',
+      4: 'IV',
+      5: 'V',
+      6: 'VI',
+      7: 'VII',
+      8: 'VIII',
+      9: 'IX',
+      10: 'X'
+    };
+
+    const romano = romanos[numero] ?? String(numero);
+
+    return `${nombre} ${romano}`;
+  }
+
+  // =======================================================
   // IDENTIFICACIÓN DE ESPACIOS
-  // =========================================================
+  // =======================================================
 
   private obtenerIdEspacio(espacio: any): string {
     const id =
@@ -1114,9 +1619,7 @@ export class CrearPlanesComponent implements OnInit {
   private obtenerClaveEspacio(espacio: any): string {
     const id = this.obtenerIdEspacio(espacio);
 
-    if (id) {
-      return `id:${id}`;
-    }
+    if (id) return `id:${id}`;
 
     const codigo =
       espacio?.codigo ??
@@ -1133,28 +1636,21 @@ export class CrearPlanesComponent implements OnInit {
     ].join('|');
   }
 
-  // =========================================================
+  // =======================================================
   // ESPACIOS DISPONIBLES
-  // =========================================================
+  // =======================================================
 
-  /**
-   * Excluye de la tabla los espacios que ya fueron
-   * agregados a cualquiera de los semestres.
-   */
   private actualizarEspaciosDisponibles(): void {
-    const espaciosAsignados = new Set(
+    const asignados = new Set(
       this.dataSemestre.data
         .flat()
-        .map(espacio =>
-          this.obtenerClaveEspacio(espacio)
-        )
+        .filter(espacio => !espacio?._esElectivaExtrinseca)
+        .map(espacio => this.obtenerClaveEspacio(espacio))
     );
 
     const disponibles = this.ListEspacios().filter(
       espacio =>
-        !espaciosAsignados.has(
-          this.obtenerClaveEspacio(espacio)
-        )
+        !asignados.has(this.obtenerClaveEspacio(espacio))
     );
 
     this.dataEspaciosAcademicos.data = disponibles;
@@ -1165,14 +1661,8 @@ export class CrearPlanesComponent implements OnInit {
     this.dataEspaciosAcademicos.paginator?.firstPage();
   }
 
-  // =========================================================
-  // BUSCADOR DE ESPACIOS
-  // =========================================================
-
   aplicarFiltro(event: Event): void {
-    const valor = (
-      event.target as HTMLInputElement
-    ).value;
+    const valor = (event.target as HTMLInputElement).value;
 
     this.filtroEspacios.set(valor);
 
@@ -1182,434 +1672,483 @@ export class CrearPlanesComponent implements OnInit {
     this.dataEspaciosAcademicos.paginator?.firstPage();
   }
 
-  // =========================================================
-  // SELECCIONAR ESPACIO ACADÉMICO
-  // =========================================================
+  // =======================================================
+  // SELECCIONAR ESPACIO
+  // =======================================================
 
-  /**
-   * Selecciona un espacio desde la tabla de disponibles.
-   *
-   * No lo agrega todavía al semestre.
-   * Primero se debe seleccionar el tipo de materia.
-   *
-   * Si recibe null, cancela la selección actual.
-   */
-  seleccionarEspacio(espacio: any | null): void {
+  async seleccionarEspacio(espacio: any | null): Promise<void> {
     if (!espacio) {
       this.espacioSeleccionado.set(null);
-
       this.tipoMateriaSeleccionado.set(null);
-
       return;
     }
 
     this.espacioSeleccionado.set(espacio);
-
-    // Cada espacio debe tener una selección de tipo independiente.
     this.tipoMateriaSeleccionado.set(null);
 
-    console.log(
-      'Espacio académico seleccionado:',
-      espacio
+    const dialogRef = this.dialog.open(
+      SeleccionTipoEspacioDialogComponent,
+      {
+        width: '600px',
+        maxWidth: '95vw',
+        disableClose: true,
+        autoFocus: false,
+        data: {
+          espacio,
+          tipos: this.clasesEspaciosAcademicos()
+        }
+      }
     );
-  }
 
-  // =========================================================
-  // SELECCIONAR TIPO DE MATERIA
-  // =========================================================
+    const seleccionado: any | null =
+      await firstValueFrom(dialogRef.afterClosed());
 
-  /**
-   * Selecciona el tipo de materia que tendrá el espacio.
-   *
-   * Este método NO agrega el espacio al semestre.
-   * La incorporación ocurre al pulsar el botón Agregar.
-   */
-  seleccionarTipoMateria(tipo: any): void {
+    if (!seleccionado) {
+      this.espacioSeleccionado.set(null);
+      return;
+    }
+
+    const tipo = this.clasesEspaciosAcademicos().find(
+      item => Number(item.Id) === Number(seleccionado.Id)
+    );
+
     if (!tipo) {
-      this.tipoMateriaSeleccionado.set(null);
+      this.espacioSeleccionado.set(null);
 
-      return;
-    }
-
-    const tipoEncontrado =
-      this.clasesEspaciosAcademicos().find(
-        (item: any) =>
-          Number(item.Id) === Number(tipo.Id)
-      );
-
-    if (!tipoEncontrado) {
-      console.warn(
-        'El tipo seleccionado no pertenece al catálogo consultado:',
-        tipo
+      await this.popUpManager.showErrorAlert(
+        'El tipo seleccionado no pertenece al catálogo.'
       );
 
       return;
     }
 
-    this.tipoMateriaSeleccionado.set(tipoEncontrado);
+    this.tipoMateriaSeleccionado.set(tipo);
 
-    console.log(
-      'Tipo de materia seleccionado:',
-      tipoEncontrado
-    );
+    await this.agregarEspacioSeleccionado();
   }
 
-  // =========================================================
-  // AGREGAR ESPACIO SELECCIONADO
-  // =========================================================
-
-  /**
-   * Construye el objeto del espacio académico con su tipo.
-   *
-   * Los campos que se agregan son:
-   *
-   * tipo_materia_id: ID numérico del parámetro.
-   * tipo_materia_str: OB, O, EE o E.
-   *
-   * Después continúa el flujo de prerrequisitos.
-   */
   async agregarEspacioSeleccionado(): Promise<void> {
     const espacio = this.espacioSeleccionado();
-
     const tipo = this.tipoMateriaSeleccionado();
 
-    if (!espacio) {
+    if (!espacio || !tipo) {
       await this.popUpManager.showErrorAlert(
-        'Debes seleccionar un espacio académico.'
+        'Debes seleccionar el espacio académico y su tipo.'
       );
-
-      return;
-    }
-
-    if (!tipo) {
-      await this.popUpManager.showErrorAlert(
-        'Debes seleccionar el tipo de materia.'
-      );
-
       return;
     }
 
     const tipoId = Number(tipo.Id);
 
-    const tipoCodigo = String(
-      tipo.CodigoAbreviacion ??
-      tipo.codigo_abreviacion ??
-      tipo.codigo ??
-      tipo.Codigo ??
-      ''
+    const codigo = String(
+      tipo.CodigoAbreviacion ?? ''
     ).trim().toUpperCase();
-
-    const tiposPermitidos: CodigoTipoMateria[] = [
-      'OB',
-      'O',
-      'EE',
-      'E'
-    ];
 
     if (
       !Number.isSafeInteger(tipoId) ||
       tipoId <= 0 ||
-      !tiposPermitidos.includes(
-        tipoCodigo as CodigoTipoMateria
-      )
+      !['OB', 'O', 'EE', 'E'].includes(codigo)
     ) {
       await this.popUpManager.showErrorAlert(
         'El tipo de materia seleccionado no es válido.'
       );
-
       return;
     }
 
     const espacioConTipo = {
       ...espacio,
-
       tipo_materia_id: tipoId,
-
-      tipo_materia_str: tipoCodigo
+      tipo_materia_str: codigo
     };
 
-    console.log(
-      'Espacio académico preparado para agregar:',
-      espacioConTipo
-    );
-
-    // Limpiar la selección visual.
     this.espacioSeleccionado.set(null);
-
     this.tipoMateriaSeleccionado.set(null);
 
-    // Continuar con el flujo de prerrequisitos.
     await this.continuarFlujoPrerrequisitos(
       espacioConTipo
     );
   }
 
-  // =========================================================
+  // =======================================================
   // PRERREQUISITOS
-  // =========================================================
+  // =======================================================
 
-  /**
-   * Aplica las reglas de prerrequisitos después de seleccionar
-   * el tipo de materia.
-   *
-   * Primer semestre:
-   * No requiere prerrequisitos.
-   *
-   * Semestres posteriores:
-   * Abre el diálogo para seleccionar materias anteriores.
-   */
   private async continuarFlujoPrerrequisitos(
     espacio: any
   ): Promise<void> {
-    const semestreDestino = this.punteroSemestrePlan();
+    const destino = this.punteroSemestrePlan();
 
     if (
-      semestreDestino < 0 ||
-      semestreDestino >= this.dataSemestre.data.length
+      destino < 0 ||
+      destino >= this.dataSemestre.data.length
     ) {
       return;
     }
 
-    // Primer semestre: no hay semestres anteriores.
-    if (semestreDestino === 0) {
-      this.agregarEspacioAlSemestre(
-        espacio,
-        semestreDestino,
-        []
-      );
-
+    if (destino === 0) {
+      this.agregarEspacioAlSemestre(espacio, destino, []);
       return;
     }
 
     const materiasDisponibles =
-      this.obtenerMateriasSemestresAnteriores(
-        semestreDestino
-      );
+      this.obtenerMateriasSemestresAnteriores(destino);
 
     const dialogRef = this.dialog.open(
       PrerrequisitosDialogComponent,
       {
-        width: '550px',
+        width: '900px',
         maxWidth: '95vw',
+        maxHeight: '90vh',
         disableClose: true,
         data: {
           materia: `${espacio.codigo ?? ''} - ${espacio.nombre ?? ''}`,
-
-          semestreDestino: semestreDestino + 1,
-
+          semestreDestino: destino + 1,
           materiasDisponibles
         }
       }
     );
 
     const resultado: PrerrequisitosDialogResult | null =
-      await firstValueFrom(
-        dialogRef.afterClosed()
-      );
+      await firstValueFrom(dialogRef.afterClosed());
 
-    // Si se cancela el diálogo, no se agrega la materia.
-    if (!resultado) {
-      return;
-    }
-
-    const idsPrerequisitos =
-      resultado.tienePrerequisitos
-        ? resultado.ids
-        : [];
+    if (!resultado) return;
 
     this.agregarEspacioAlSemestre(
       espacio,
-      semestreDestino,
-      idsPrerequisitos
+      destino,
+      resultado.tienePrerequisitos ? resultado.ids : []
     );
   }
 
-  // =========================================================
-  // MATERIAS DE SEMESTRES ANTERIORES
-  // =========================================================
-
-  /**
-   * Obtiene las materias de todos los semestres anteriores
-   * al semestre que se está parametrizando.
-   */
   private obtenerMateriasSemestresAnteriores(
     semestreDestino: number
   ): MateriaPrerequisito[] {
     const materias: MateriaPrerequisito[] = [];
 
-    const semestresAnteriores =
-      this.dataSemestre.data.slice(
-        0,
-        semestreDestino
-      );
+    this.dataSemestre.data
+      .slice(0, semestreDestino)
+      .forEach((semestre, indice) => {
+        semestre.forEach(espacio => {
+          if (espacio?._esElectivaExtrinseca) return;
 
-    semestresAnteriores.forEach(
-      (espacios: any[], index: number) => {
-        espacios.forEach((espacio: any) => {
           const id = this.obtenerIdEspacio(espacio);
 
-          if (!id) return;
-
-          if (
-            materias.some(
-              materia => materia.id === id
-            )
-          ) {
+          if (!id || materias.some(item => item.id === id)) {
             return;
           }
 
           materias.push({
             id,
-
             codigo: espacio.codigo ?? '',
-
             nombre: espacio.nombre ?? 'Sin nombre',
-
-            semestre: index + 1
+            semestre: indice + 1
           });
         });
-      }
-    );
-
-    console.log(
-      `Materias disponibles como prerrequisitos para semestre ${semestreDestino + 1}:`,
-      materias
-    );
+      });
 
     return materias;
   }
 
-  // =========================================================
-  // AGREGAR ESPACIO AL SEMESTRE
-  // =========================================================
-
-  /**
-   * Incorpora el espacio al semestre seleccionado.
-   *
-   * Conserva:
-   * - Datos originales del espacio.
-   * - tipo_materia_id.
-   * - tipo_materia_str.
-   * - EspaciosRequeridos.
-   */
   private agregarEspacioAlSemestre(
     espacio: any,
-    indiceSemestre: number,
+    indice: number,
     idsPrerequisitos: string[]
   ): void {
-    const materiasSemestre =
-      this.dataSemestre.data[indiceSemestre];
+    const semestre = this.dataSemestre.data[indice];
 
-    if (!materiasSemestre) return;
+    if (!semestre) return;
 
-    const materiasAnteriores =
-      this.obtenerMateriasSemestresAnteriores(
-        indiceSemestre
+    const clave = this.obtenerClaveEspacio(espacio);
+
+    const yaAsignado = this.dataSemestre.data
+      .flat()
+      .some(
+        item =>
+          !item?._esElectivaExtrinseca &&
+          this.obtenerClaveEspacio(item) === clave
       );
 
+    if (yaAsignado) {
+      this.actualizarEspaciosDisponibles();
+      return;
+    }
+
     const idsPermitidos = new Set(
-      materiasAnteriores.map(
-        materia => materia.id
-      )
+      this.obtenerMateriasSemestresAnteriores(indice)
+        .map(materia => materia.id)
     );
 
     const idsValidos = [
       ...new Set(
         (idsPrerequisitos ?? [])
           .map(id => String(id).trim())
-          .filter(
-            id =>
-              id !== '' &&
-              idsPermitidos.has(id)
-          )
+          .filter(id => id && idsPermitidos.has(id))
       )
     ];
 
-    const espacioConPrerequisitos = {
+    const nuevo = {
       ...espacio,
-
-      tipo_materia_id: Number(
-        espacio.tipo_materia_id
-      ),
-
+      tipo_materia_id: Number(espacio.tipo_materia_id),
       tipo_materia_str: String(
         espacio.tipo_materia_str ?? ''
-      ).trim().toUpperCase(),
-
+      ).toUpperCase(),
       EspaciosRequeridos: {
-        Id: idsValidos.length > 0
-          ? idsValidos
-          : 'NA'
+        Id: idsValidos.length ? idsValidos : 'NA'
       }
     };
 
-    const idNuevo = this.obtenerIdEspacio(
-      espacioConPrerequisitos
+    const nuevos = this.dataSemestre.data.map(
+      items => [...items]
     );
 
-    const claveNueva = this.obtenerClaveEspacio(
-      espacioConPrerequisitos
-    );
+    nuevos[indice].push(nuevo);
 
-    const yaExiste = materiasSemestre.some(
-      (materia: any) =>
-        this.obtenerIdEspacio(materia) === idNuevo ||
-        this.obtenerClaveEspacio(materia) === claveNueva
-    );
-
-    if (yaExiste) {
-      return;
-    }
-
-    const nuevosSemestres =
-      this.dataSemestre.data.map(
-        semestre => [...semestre]
-      );
-
-    nuevosSemestres[indiceSemestre].push(
-      espacioConPrerequisitos
-    );
-
-    this.dataSemestre.data = nuevosSemestres;
+    this.dataSemestre.data = nuevos;
 
     this.actualizarEspaciosDisponibles();
-
     this.actualizarTotales();
+  }
 
-    console.log(
-      'Espacio agregado al semestre:',
-      espacioConPrerequisitos
+  // =======================================================
+  // EDICIÓN DE HORAS
+  // =======================================================
+
+  editarHoras(espacio: any, numeroSemestre: number): void {
+    if (!espacio || espacio._esElectivaExtrinseca) return;
+
+    const semestre = this.dataSemestre.data[numeroSemestre];
+
+    if (!semestre?.some(item => item === espacio)) return;
+
+    const existeEdicion = this.dataSemestre.data
+      .flat()
+      .some(item => item !== espacio && item?._editandoHoras);
+
+    if (existeEdicion) return;
+
+    espacio._htdTemporal =
+      espacio.htd === null || espacio.htd === undefined
+        ? 0
+        : Number(espacio.htd);
+
+    espacio._htcTemporal =
+      espacio.htc === null || espacio.htc === undefined
+        ? 0
+        : Number(espacio.htc);
+
+    espacio._editandoHoras = true;
+
+    this.dataSemestre.data = this.dataSemestre.data.map(
+      items => [...items]
     );
   }
 
-  // =========================================================
-  // REORDENAR ESPACIOS ACADÉMICOS
-  // =========================================================
+  obtenerHorasPorDistribuir(espacio: any): number {
+    const creditos = Number(espacio?.creditos ?? 0);
+
+    const hta =
+      espacio?.hta === null ||
+      espacio?.hta === undefined ||
+      String(espacio.hta).trim() === ''
+        ? 0
+        : Number(espacio.hta);
+
+    if (
+      !Number.isFinite(creditos) ||
+      !Number.isFinite(hta)
+    ) {
+      return 0;
+    }
+
+    return Number((creditos * 3 - hta).toFixed(2));
+  }
+
+  async guardarHoras(
+    espacio: any,
+    numeroSemestre: number
+  ): Promise<void> {
+    if (!espacio || espacio._esElectivaExtrinseca) return;
+
+    const semestre = this.dataSemestre.data[numeroSemestre];
+
+    if (
+      !semestre?.some(
+        item =>
+          item === espacio ||
+          (!!espacio.Id && item.Id === espacio.Id)
+      )
+    ) {
+      return;
+    }
+
+    if (!espacio._editandoHoras) return;
+
+    const htd = Number(espacio._htdTemporal);
+    const htc = Number(espacio._htcTemporal);
+    const creditos = Number(espacio.creditos);
+
+    const hta =
+      espacio.hta === null ||
+      espacio.hta === undefined ||
+      String(espacio.hta).trim() === ''
+        ? 0
+        : Number(espacio.hta);
+
+    if (!Number.isFinite(creditos) || creditos <= 0) {
+      await this.popUpManager.showErrorAlert(
+        'El espacio académico no tiene créditos válidos.'
+      );
+      return;
+    }
+
+    if (!Number.isFinite(htd) || htd < 0) {
+      await this.popUpManager.showErrorAlert(
+        'HTD debe ser un número válido mayor o igual a cero.'
+      );
+      return;
+    }
+
+    if (!Number.isFinite(htc) || htc < 0) {
+      await this.popUpManager.showErrorAlert(
+        'HTC debe ser un número válido mayor o igual a cero.'
+      );
+      return;
+    }
+
+    if (!Number.isFinite(hta) || hta < 0) {
+      await this.popUpManager.showErrorAlert(
+        'HTA contiene un valor inválido.'
+      );
+      return;
+    }
+
+    const requerido = creditos * 3;
+    const distribuido = htd + htc + hta;
+
+    if (Math.abs(requerido - distribuido) > 0.000001) {
+      await this.popUpManager.showErrorAlert(
+        `Para ${creditos} créditos se requieren ${requerido} horas. HTD + HTC deben sumar ${requerido - hta} horas. Actualmente suman ${htd + htc}.`
+      );
+      return;
+    }
+
+    espacio.htd = htd;
+    espacio.htc = htc;
+
+    delete espacio._htdTemporal;
+    delete espacio._htcTemporal;
+
+    espacio._editandoHoras = false;
+
+    this.dataSemestre.data = this.dataSemestre.data.map(
+      items => [...items]
+    );
+
+    this.actualizarTotales();
+
+    await this.popUpManager.showInfoToast(
+      'Las horas se actualizaron correctamente.'
+    );
+  }
+
+  cancelarEdicionHoras(espacio: any): void {
+    if (!espacio) return;
+
+    delete espacio._htdTemporal;
+    delete espacio._htcTemporal;
+
+    espacio._editandoHoras = false;
+
+    this.dataSemestre.data = this.dataSemestre.data.map(
+      items => [...items]
+    );
+  }
+
+  private validarDistribucionHoras(): {
+    valido: boolean;
+    mensaje: string;
+    espacio?: any;
+  } {
+    const espacios = this.dataSemestre.data
+      .flat()
+      .filter(item => !item?._esElectivaExtrinseca);
+
+    for (const espacio of espacios) {
+      if (espacio._editandoHoras) {
+        return {
+          valido: false,
+          mensaje: `Debes guardar o cancelar la edición de "${espacio.nombre}".`,
+          espacio
+        };
+      }
+
+      const creditos = Number(espacio.creditos);
+      const htd = this.normalizarHora(espacio.htd);
+      const htc = this.normalizarHora(espacio.htc);
+      const hta = this.normalizarHora(espacio.hta);
+
+      if (!Number.isFinite(creditos) || creditos <= 0) {
+        return {
+          valido: false,
+          mensaje: `El espacio "${espacio.nombre}" no tiene créditos válidos.`,
+          espacio
+        };
+      }
+
+      if (htd === null || htc === null) {
+        return {
+          valido: false,
+          mensaje: `El espacio "${espacio.nombre}" tiene HTD o HTC sin configurar.`,
+          espacio
+        };
+      }
+
+      if (
+        htd < 0 ||
+        htc < 0 ||
+        (hta !== null && hta < 0)
+      ) {
+        return {
+          valido: false,
+          mensaje: `El espacio "${espacio.nombre}" tiene horas negativas.`,
+          espacio
+        };
+      }
+
+      const requerido = creditos * 3;
+      const distribuido = htd + htc + (hta ?? 0);
+
+      if (Math.abs(requerido - distribuido) > 0.000001) {
+        return {
+          valido: false,
+          mensaje:
+            `El espacio "${espacio.nombre}" no cumple la distribución de horas. ` +
+            `Requiere ${requerido} horas y actualmente suma ${distribuido}.`,
+          espacio
+        };
+      }
+    }
+
+    return { valido: true, mensaje: '' };
+  }
+
+  // =======================================================
+  // REORDENAR ESPACIOS
+  // =======================================================
 
   reordenarEspacios(
     event: CdkDragDrop<any[]>,
     numeroSemestre: number
   ): void {
-    if (
-      event.previousIndex === event.currentIndex
-    ) {
-      return;
-    }
+    if (event.previousIndex === event.currentIndex) return;
 
-    const semestresActuales =
-      this.dataSemestre.data;
+    const nuevos = this.dataSemestre.data.map(
+      semestre => [...semestre]
+    );
 
-    if (!semestresActuales[numeroSemestre]) {
-      return;
-    }
+    const semestre = nuevos[numeroSemestre];
 
-    const nuevosSemestres =
-      semestresActuales.map(
-        semestre => [...semestre]
-      );
-
-    const semestre =
-      nuevosSemestres[numeroSemestre];
+    if (!semestre) return;
 
     moveItemInArray(
       semestre,
@@ -1617,121 +2156,116 @@ export class CrearPlanesComponent implements OnInit {
       event.currentIndex
     );
 
-    this.dataSemestre.data = nuevosSemestres;
+    this.dataSemestre.data = nuevos;
 
     this.actualizarTotales();
   }
 
-  // =========================================================
-  // RETIRAR ESPACIO DE UN SEMESTRE
-  // =========================================================
+  // =======================================================
+  // RETIRAR ESPACIO
+  // =======================================================
 
   removeFromSemester(
     espacio: any,
     numeroSemestre: number
   ): void {
-    const semestresActuales =
-      this.dataSemestre.data;
+    const actuales = this.dataSemestre.data;
 
-    if (!semestresActuales[numeroSemestre]) {
-      return;
+    if (!actuales[numeroSemestre]) return;
+
+    const idEspacio = this.obtenerIdEspacio(espacio);
+
+    const nuevos = actuales.map((semestre, indice) => {
+      if (indice !== numeroSemestre) return [...semestre];
+
+      return semestre.filter(
+        item =>
+          this.obtenerIdEspacio(item) !== idEspacio
+      );
+    });
+
+    if (espacio?._esElectivaExtrinseca) {
+      const electivas = this.electivasExtrinsecasPorSemestre()
+        .map((items, indice) => {
+          if (indice !== numeroSemestre) return [...items];
+
+          return items.filter(
+            item => item.id !== String(espacio.Id)
+          );
+        });
+
+      this.electivasExtrinsecasPorSemestre.set(electivas);
     }
 
-    const claveEspacio =
-      this.obtenerClaveEspacio(espacio);
-
-    const nuevosSemestres =
-      semestresActuales.map(
-        (semestre, indice) => {
-          if (indice !== numeroSemestre) {
-            return [...semestre];
-          }
-
-          return semestre.filter(
-            item =>
-              this.obtenerClaveEspacio(item) !==
-              claveEspacio
-          );
-        }
-      );
-
-    this.dataSemestre.data = nuevosSemestres;
+    this.dataSemestre.data = nuevos;
 
     this.actualizarEspaciosDisponibles();
-
     this.actualizarTotales();
   }
 
-  // =========================================================
+  // =======================================================
   // LIMPIAR SEMESTRE
-  // =========================================================
+  // =======================================================
 
   limpiarSemestre(numeroSemestre: number): void {
-    const semestresActuales =
-      this.dataSemestre.data;
+    if (!this.dataSemestre.data[numeroSemestre]) return;
 
-    if (!semestresActuales[numeroSemestre]) {
-      return;
-    }
+    this.dataSemestre.data = this.dataSemestre.data.map(
+      (semestre, indice) =>
+        indice === numeroSemestre ? [] : [...semestre]
+    );
 
-    const nuevosSemestres =
-      semestresActuales.map(
-        (semestre, indice) => {
-          if (indice === numeroSemestre) {
-            return [];
-          }
+    this.electivasExtrinsecasPorSemestre.set(
+      this.electivasExtrinsecasPorSemestre().map(
+        (items, indice) =>
+          indice === numeroSemestre ? [] : [...items]
+      )
+    );
 
-          return [...semestre];
-        }
-      );
+    this.ramasPorSemestreData.set(
+      this.ramasPorSemestreData().map(
+        (items, indice) =>
+          indice === numeroSemestre ? [] : [...items]
+      )
+    );
 
-    this.dataSemestre.data = nuevosSemestres;
+    this.cancelarElectivaExtrinseca();
+    this.cancelarRama();
 
     this.actualizarEspaciosDisponibles();
-
     this.actualizarTotales();
   }
 
-  // =========================================================
+  // =======================================================
   // TIPO DE MATERIA
-  // =========================================================
+  // =======================================================
 
-  /**
-   * Devuelve el código del tipo asignado al espacio.
-   */
   obtenerTipoMateria(espacio: any): string {
+    if (espacio?._esElectivaExtrinseca) {
+      return 'Electivo extrínseco';
+    }
+
     return espacio?.tipo_materia_str ?? '—';
   }
 
-  // =========================================================
-  // CÁLCULO DE TOTALES
-  // =========================================================
+  // =======================================================
+  // TOTALES
+  // =======================================================
 
-  /**
-   * Calcula créditos, horas y cantidad de materias
-   * agrupadas por código de tipo de materia.
-   */
-  calcularTotal(semestre: any[]): any {
-    const total = {
-      ...this.formatototal
-    };
+  calcularTotal(
+    semestre: any[],
+    electivasExtrinsecas: ElectivaExtrinseca[] = [],
+    ramas: Rama[] = []
+  ): any {
+    const total = { ...this.formatototal };
 
     semestre.forEach(espacio => {
-      total.creditos += Number(
-        espacio.creditos ?? 0
-      );
+      if (espacio?._esElectivaExtrinseca) return;
 
-      total.htd += Number(
-        espacio.htd ?? 0
-      );
-
-      total.htc += Number(
-        espacio.htc ?? 0
-      );
-
-      total.hta += Number(
-        espacio.hta ?? 0
-      );
+      total.creditos += Number(espacio.creditos ?? 0);
+      total.htd += Number(espacio.htd ?? 0);
+      total.htc += Number(espacio.htc ?? 0);
+      total.hta += Number(espacio.hta ?? 0);
 
       const tipo = String(
         espacio.tipo_materia_str ?? ''
@@ -1739,21 +2273,30 @@ export class CrearPlanesComponent implements OnInit {
 
       switch (tipo) {
         case 'O':
-          total.O += 1;
+          total.O++;
           break;
-
         case 'OB':
-          total.OB += 1;
+          total.OB++;
           break;
-
         case 'E':
-          total.E += 1;
+          total.E++;
           break;
-
         case 'EE':
-          total.EE += 1;
+          total.EE++;
           break;
       }
+    });
+
+    electivasExtrinsecas.forEach(electiva => {
+      total.creditos += Number(electiva.creditos ?? 0);
+      total.EE++;
+    });
+
+    // Las materias asociadas a una rama son alternativas.
+    // Se contabilizan los créditos de la rama una sola vez.
+    ramas.forEach(rama => {
+      total.creditos += Number(rama.creditos ?? 0);
+      total.E++;
     });
 
     return total;
@@ -1761,42 +2304,42 @@ export class CrearPlanesComponent implements OnInit {
 
   private actualizarTotales(): void {
     const semestres = this.dataSemestre.data;
+    const electivas = this.electivasExtrinsecasPorSemestre();
+    const ramas = this.ramasPorSemestreData();
 
-    const totalesPorSemestre =
-      semestres.map(
-        semestre => [
-          this.calcularTotal(semestre)
-        ]
-      );
+    const totales = semestres.map((semestre, indice) => [
+      this.calcularTotal(
+        semestre,
+        electivas[indice] ?? [],
+        ramas[indice] ?? []
+      )
+    ]);
 
-    this.dataSemestreTotal.set(
-      totalesPorSemestre
-    );
-
-    const todosLosEspacios = semestres.flat();
+    this.dataSemestreTotal.set(totales);
 
     this.dataSemestreTotalTotal.data = [
-      this.calcularTotal(todosLosEspacios)
+      this.calcularTotal(
+        semestres.flat(),
+        electivas.flat(),
+        ramas.flat()
+      )
     ];
   }
 
   totalMateriasAsignadas(): number {
     return this.dataSemestre.data.reduce(
-      (total, semestre) =>
-        total + semestre.length,
+      (total, semestre) => total + semestre.length,
       0
     );
   }
 
-  // =========================================================
-  // MOSTRAR NOMBRES DE PRERREQUISITOS
-  // =========================================================
+  // =======================================================
+  // PRERREQUISITOS: MOSTRAR NOMBRES
+  // =======================================================
 
-  /**
-   * Convierte los IDs guardados en EspaciosRequeridos
-   * en los nombres de los espacios académicos.
-   */
   obtenerEspaciosRequeridos(espacio: any): string {
+    if (espacio?._esElectivaExtrinseca) return '';
+
     const ids = espacio?.EspaciosRequeridos?.Id;
 
     if (
@@ -1807,306 +2350,446 @@ export class CrearPlanesComponent implements OnInit {
       return 'Ninguno';
     }
 
-    const idsRequeridos = Array.isArray(ids)
-      ? ids.map(
-          (id: any) => String(id)
-        )
+    const lista = Array.isArray(ids)
+      ? ids.map((id: any) => String(id))
       : [String(ids)];
 
-    const todosLosEspacios =
-      this.dataSemestre.data.flat();
+    const espacios = this.dataSemestre.data.flat();
 
-    const nombres = idsRequeridos.map(id => {
-      const requerido = todosLosEspacios.find(
+    return lista.map(id => {
+      const requerido = espacios.find(
         item =>
+          !item?._esElectivaExtrinseca &&
           this.obtenerIdEspacio(item) === id
       );
 
-      if (!requerido) {
-        return id;
-      }
-
-      return `${requerido.codigo ?? ''} - ${requerido.nombre ?? ''}`;
-    });
-
-    return nombres.join(', ');
+      return requerido
+        ? `${requerido.codigo ?? ''} - ${requerido.nombre ?? ''}`
+        : id;
+    }).join(', ');
   }
 
-  // =========================================================
-  // CONSTRUIR DISTRIBUCIÓN DE SEMESTRES
-  // =========================================================
+  // =======================================================
+  // DISTRIBUCIÓN DE SEMESTRES
+  // =======================================================
 
-  /**
-   * Construye el objeto que se serializará en
-   * EspaciosSemestreDistribucion.
-   *
-   * Cada espacio contiene:
-   * - Id
-   * - OrdenTabla
-   * - tipo_materia_id
-   * - tipo_materia_str
-   * - EspaciosRequeridos
-   */
   obtenerDistribucionSemestres(): any {
     const resultado: any = {};
 
-    this.dataSemestre.data.forEach(
-      (semestre, indiceSemestre) => {
-        const nombreSemestre =
-          `semestre_${indiceSemestre + 1}`;
+    const electivasPorSemestre =
+      this.electivasExtrinsecasPorSemestre();
 
-        resultado[nombreSemestre] = {
-          espacios_academicos: semestre.map(
-            (espacio, indiceEspacio) => {
-              const idsRequeridos =
-                espacio?.EspaciosRequeridos?.Id;
+    const ramasPorSemestre =
+      this.ramasPorSemestreData();
 
-              const espaciosRequeridos =
-                Array.isArray(idsRequeridos)
-                  ? [
-                      ...new Set(
-                        idsRequeridos
-                          .map(
-                            (id: any) =>
-                              String(id).trim()
-                          )
-                          .filter(
-                            (id: string) =>
-                              id !== ''
-                          )
-                      )
-                    ]
-                  : [];
+    const existenElectivas =
+      electivasPorSemestre.some(items => items.length > 0);
 
-              return {
-                [`espacio_${indiceEspacio + 1}`]: {
-                  Id: this.obtenerIdEspacio(espacio),
+    const idTipoEE = existenElectivas
+      ? this.obtenerIdTipoElectivaExtrinseca()
+      : null;
 
-                  OrdenTabla: indiceEspacio + 1,
+    const existenRamas =
+      ramasPorSemestre.some(items => items.length > 0);
 
-                  tipo_materia_id: Number(
-                    espacio.tipo_materia_id
-                  ),
+    const idTipoRama = existenRamas
+      ? this.obtenerIdTipoElectivaIntrinseca()
+      : null;
 
-                  tipo_materia_str: String(
-                    espacio.tipo_materia_str ?? ''
-                  ).trim().toUpperCase(),
+    this.dataSemestre.data.forEach((semestre, indice) => {
+      const nombreSemestre = `semestre${indice + 1}`;
 
-                  EspaciosRequeridos: {
-                    Id: espaciosRequeridos.length > 0
-                      ? espaciosRequeridos
-                      : 'NA'
-                  }
+      const espacios = semestre.filter(
+        espacio => !espacio?._esElectivaExtrinseca
+      );
+
+      const electivas = electivasPorSemestre[indice] ?? [];
+      const ramas = ramasPorSemestre[indice] ?? [];
+
+      resultado[nombreSemestre] = {
+        espacios_academicos: espacios.map(
+          (espacio, posicion) => {
+            const ids = espacio?.EspaciosRequeridos?.Id;
+
+            const requeridos = Array.isArray(ids)
+              ? [
+                  ...new Set(
+                    ids
+                      .map((id: any) => String(id).trim())
+                      .filter((id: string) => id !== '')
+                  )
+                ]
+              : [];
+
+            const hta =
+              espacio.hta === null ||
+              espacio.hta === undefined ||
+              String(espacio.hta).trim() === ''
+                ? null
+                : Number(espacio.hta);
+
+            return {
+              [`espacio_${posicion + 1}`]: {
+                Id: this.obtenerIdEspacio(espacio),
+                OrdenTabla: posicion + 1,
+                tipo_materia_id: Number(espacio.tipo_materia_id),
+                tipo_materia_str: String(
+                  espacio.tipo_materia_str ?? ''
+                ).trim().toUpperCase(),
+                EspaciosRequeridos: {
+                  Id: requeridos.length ? requeridos : 'NA'
+                },
+                Horas: {
+                  htd: Number(espacio.htd),
+                  hta,
+                  htc: Number(espacio.htc)
                 }
-              };
+              }
+            };
+          }
+        ),
+
+        electivas_extrinsecas: electivas.map(
+          (electiva, posicion) => ({
+            [`electiva_${posicion + 1}`]: {
+              creditos: Number(electiva.creditos),
+              tipo: idTipoEE
             }
-          )
-        };
-      }
-    );
+          })
+        ),
+
+        ramas: ramas.map(rama => ({
+          id: rama.id,
+          nombre: rama.nombre,
+          creditos: Number(rama.creditos),
+          tipo: idTipoRama,
+          semestre: rama.semestre,
+          ramaOrigenId: rama.ramaOrigenId ?? null,
+          materias: [...rama.materias]
+        }))
+      };
+    });
 
     console.log(
-      'Distribución de semestres construida:',
+      'Distribución de semestres:',
       resultado
     );
 
     return resultado;
   }
 
-  // =========================================================
+  // =======================================================
   // RESUMEN DEL PLAN
-  // =========================================================
+  // =======================================================
 
   private construirResumenPlanEstudios(): any {
-    const todosLosEspacios =
-      this.dataSemestre.data.flat();
+    const espacios = this.dataSemestre.data.flat();
 
-    const total =
-      this.calcularTotal(todosLosEspacios);
+    const electivas =
+      this.electivasExtrinsecasPorSemestre().flat();
 
-    const numeroSemestres =
-      this.dataSemestre.data.filter(
-        semestre => semestre.length > 0
-      ).length;
+    const ramas =
+      this.ramasPorSemestreData().flat();
+
+    const total = this.calcularTotal(
+      espacios,
+      electivas,
+      ramas
+    );
+
+    const cantidadSemestres = this.dataSemestre.data.filter(
+      (semestre, indice) => {
+        const tieneEspacios = semestre.some(
+          espacio => !espacio?._esElectivaExtrinseca
+        );
+
+        const tieneElectivas =
+          (this.electivasExtrinsecasPorSemestre()[indice] ?? [])
+            .length > 0;
+
+        const tieneRamas =
+          (this.ramasPorSemestreData()[indice] ?? [])
+            .length > 0;
+
+        return tieneEspacios || tieneElectivas || tieneRamas;
+      }
+    ).length;
 
     return {
       nombre: 'TOTAL',
-
       creditos: total.creditos,
-
       htd: total.htd,
-
       htc: total.htc,
-
       hta: total.hta,
-
       O: total.O,
-
       OB: total.OB,
-
       E: total.E,
-
       EE: total.EE,
-
-      numero_semestres: numeroSemestres
+      numero_semestres: cantidadSemestres
     };
   }
 
-  // =========================================================
-  // CONSTRUIR ACTUALIZACIÓN DEL PLAN
-  // =========================================================
+  // =======================================================
+  // ACTUALIZAR PLAN
+  // =======================================================
 
   private construirActualizacionPlanEstudio(): any {
-    const planCreado = this.planEstudioCreado();
+    const plan = this.planEstudioCreado();
 
-    if (!planCreado?.Id) {
+    if (!plan?.Id) {
       throw new Error(
-        'No existe un plan de estudios creado para actualizar.'
+        'No existe un plan de estudios para actualizar.'
       );
     }
 
-    const distribucion =
-      this.obtenerDistribucionSemestres();
-
-    const resumen =
-      this.construirResumenPlanEstudios();
-
-    const planActualizado = {
-      ...planCreado,
-
-      EspaciosSemestreDistribucion:
-        JSON.stringify(distribucion),
-
-      ResumenPlanEstudios:
-        JSON.stringify(resumen),
-
-      FechaModificacion:
-        new Date().toISOString()
+    return {
+      ...plan,
+      EspaciosSemestreDistribucion: JSON.stringify(
+        this.obtenerDistribucionSemestres()
+      ),
+      ResumenPlanEstudios: JSON.stringify(
+        this.construirResumenPlanEstudios()
+      ),
+      FechaModificacion: new Date().toISOString()
     };
-
-    console.log(
-      'Distribución de materias:',
-      distribucion
-    );
-
-    console.log(
-      'Resumen del plan:',
-      resumen
-    );
-
-    console.log(
-      'Objeto completo para el PUT:',
-      planActualizado
-    );
-
-    return planActualizado;
   }
 
-  // =========================================================
-  // GUARDAR DISTRIBUCIÓN DEL PLAN
-  // =========================================================
+  // =======================================================
+  // VALIDACIONES DE RAMAS
+  // =======================================================
+
+  private validarRamas(): {
+    valido: boolean;
+    mensaje: string;
+  } {
+    const ramasPorSemestre = this.ramasPorSemestreData();
+
+    const idsRamas = new Set<string>();
+
+    for (let indice = 0; indice < ramasPorSemestre.length; indice++) {
+      const ramas = ramasPorSemestre[indice];
+
+      for (const rama of ramas) {
+        if (!rama.nombre?.trim()) {
+          return {
+            valido: false,
+            mensaje: 'Existe una rama sin nombre.'
+          };
+        }
+
+        if (
+          !Number.isInteger(Number(rama.creditos)) ||
+          Number(rama.creditos) <= 0
+        ) {
+          return {
+            valido: false,
+            mensaje: `La rama "${rama.nombre}" tiene créditos inválidos.`
+          };
+        }
+
+        if (!Array.isArray(rama.materias) || !rama.materias.length) {
+          return {
+            valido: false,
+            mensaje: `La rama "${rama.nombre}" no tiene materias asociadas.`
+          };
+        }
+
+        if (idsRamas.has(rama.id)) {
+          return {
+            valido: false,
+            mensaje: `La rama "${rama.nombre}" está duplicada.`
+          };
+        }
+
+        idsRamas.add(rama.id);
+
+        const materias = rama.materias.map(id =>
+          this.ListEspacios().find(
+            espacio => this.obtenerIdEspacio(espacio) === id
+          )
+        );
+
+        if (materias.some(materia => !materia)) {
+          return {
+            valido: false,
+            mensaje: `La rama "${rama.nombre}" contiene materias que no existen en el catálogo consultado.`
+          };
+        }
+
+        if (
+          materias.some(
+            materia =>
+              Number(materia.creditos) !== Number(rama.creditos)
+          )
+        ) {
+          return {
+            valido: false,
+            mensaje: `Las materias de la rama "${rama.nombre}" no coinciden con sus créditos.`
+          };
+        }
+
+        if (rama.ramaOrigenId) {
+          const origenExiste = ramasPorSemestre
+            .slice(0, indice)
+            .flat()
+            .some(item => item.id === rama.ramaOrigenId);
+
+          if (!origenExiste) {
+            return {
+              valido: false,
+              mensaje: `No se encontró la rama de origen de "${rama.nombre}".`
+            };
+          }
+        }
+      }
+    }
+
+    return { valido: true, mensaje: '' };
+  }
+
+  // =======================================================
+  // GUARDAR DISTRIBUCIÓN
+  // =======================================================
 
   async guardarDistribucionPlan(): Promise<void> {
     if (this.loading()) return;
 
-    const planCreado = this.planEstudioCreado();
+    const plan = this.planEstudioCreado();
 
-    if (!planCreado?.Id) {
+    if (!plan?.Id) {
       await this.popUpManager.showErrorAlert(
         'No se encontró el plan de estudios que se desea actualizar.'
       );
-
       return;
     }
 
-    if (this.dataSemestre.data.length === 0) {
+    if (!this.dataSemestre.data.length) {
       await this.popUpManager.showErrorAlert(
         'No se ha inicializado la distribución de semestres.'
       );
-
       return;
     }
 
-    const espaciosAsignados =
-      this.dataSemestre.data.flat();
+    const espacios = this.dataSemestre.data
+      .flat()
+      .filter(espacio => !espacio?._esElectivaExtrinseca);
 
-    const tiposPermitidos: CodigoTipoMateria[] = [
-      'OB',
-      'O',
-      'EE',
-      'E'
-    ];
+    const tiposInvalidos = espacios.filter(espacio => {
+      const id = Number(espacio.tipo_materia_id);
 
-    const espaciosSinTipo =
-      espaciosAsignados.filter(espacio => {
-        const id = Number(
-          espacio.tipo_materia_id
-        );
+      const codigo = String(
+        espacio.tipo_materia_str ?? ''
+      ).trim().toUpperCase();
 
-        const codigo = String(
-          espacio.tipo_materia_str ?? ''
-        ).trim().toUpperCase();
+      return (
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
+        !['OB', 'O', 'EE', 'E'].includes(codigo)
+      );
+    });
 
-        return (
-          !Number.isSafeInteger(id) ||
-          id <= 0 ||
-          !tiposPermitidos.includes(
-            codigo as CodigoTipoMateria
-          )
-        );
-      });
-
-    if (espaciosSinTipo.length > 0) {
+    if (tiposInvalidos.length) {
       await this.popUpManager.showErrorAlert(
-        'Hay espacios académicos sin tipo de materia asignado. Verifica la distribución antes de guardar.'
+        'Hay espacios académicos sin tipo de materia válido.'
+      );
+      return;
+    }
+
+    const validacionHoras = this.validarDistribucionHoras();
+
+    if (!validacionHoras.valido) {
+      await this.popUpManager.showErrorAlert(
+        validacionHoras.mensaje
+      );
+      return;
+    }
+
+    const electivas =
+      this.electivasExtrinsecasPorSemestre().flat();
+
+    if (
+      electivas.some(
+        item =>
+          !Number.isInteger(Number(item.creditos)) ||
+          Number(item.creditos) <= 0
+      )
+    ) {
+      await this.popUpManager.showErrorAlert(
+        'Hay electivas extrínsecas con créditos inválidos.'
+      );
+      return;
+    }
+
+    const validacionRamas = this.validarRamas();
+
+    if (!validacionRamas.valido) {
+      await this.popUpManager.showErrorAlert(
+        validacionRamas.mensaje
+      );
+      return;
+    }
+
+    try {
+      if (electivas.length) {
+        this.obtenerIdTipoElectivaExtrinseca();
+      }
+
+      if (this.ramasPorSemestreData().flat().length) {
+        this.obtenerIdTipoElectivaIntrinseca();
+      }
+
+    } catch (error) {
+      console.error(error);
+
+      await this.popUpManager.showErrorAlert(
+        'No se encontraron los parámetros de tipo requeridos para guardar las electivas o ramas.'
+      );
+      return;
+    }
+
+    const confirmacion =
+      await this.popUpManager.showPopUpGeneric(
+        this.translate.instant('plan_estudios.plan_estudios'),
+        '¿Está seguro de guardar los espacios académicos, ramas y electivas asignadas a los semestres?',
+        MODALS.INFO,
+        true
       );
 
-      return;
-    }
-
-    const result = await this.popUpManager.showPopUpGeneric(
-      this.translate.instant('plan_estudios.plan_estudios'),
-      '¿Está seguro de guardar los espacios académicos asignados a los semestres?',
-      MODALS.INFO,
-      true
-    );
-
-    if (!result.isConfirmed) return;
+    if (!confirmacion.isConfirmed) return;
 
     this.loading.set(true);
 
     try {
-      const planEstudioBody =
-        this.construirActualizacionPlanEstudio();
+      const body = this.construirActualizacionPlanEstudio();
 
       const respuesta: any = await firstValueFrom(
         this.planEstudiosService.put(
           'plan_estudio/',
-          planEstudioBody
+          body
         )
       );
 
       console.log(
-        'Respuesta del PUT del plan de estudios:',
+        'Respuesta del guardado del plan:',
         respuesta
       );
 
       this.planEstudioCreado.set(
-        planEstudioBody
+        respuesta?.Data ?? body
       );
 
       await this.popUpManager.showInfoToast(
-        'La distribución de espacios académicos se guardó correctamente.'
+        'La distribución del plan de estudios se guardó correctamente.'
       );
 
     } catch (error) {
       console.error(
-        'Error guardando la distribución del plan:',
+        'Error guardando la distribución:',
         error
       );
 
       await this.popUpManager.showErrorAlert(
-        'No fue posible guardar la distribución de espacios académicos.'
+        'No fue posible guardar la distribución del plan de estudios.'
       );
 
     } finally {
@@ -2114,26 +2797,22 @@ export class CrearPlanesComponent implements OnInit {
     }
   }
 
-  // =========================================================
+  // =======================================================
   // LIMPIAR FORMULARIO
-  // =========================================================
+  // =======================================================
 
   limpiar(): void {
     this.formGroupPlanEstudio.reset();
 
     this.proyecto_id.set(null);
-
     this.proyectoSeleccionado.set(null);
 
     const formulario = this.formPlanEstudio();
 
     if (formulario) {
       formulario['subnivel'].opciones = [];
-
       formulario['proyectoCurricular'].opciones = [];
-
       formulario['codigoProyecto'].valor = null;
-
       formulario['planPorCiclos'].valor = 'No';
     }
 
@@ -2142,16 +2821,17 @@ export class CrearPlanesComponent implements OnInit {
     });
 
     this.formGroupPlanEstudio.markAsPristine();
-
     this.formGroupPlanEstudio.markAsUntouched();
+
+    this.cancelarRama();
+    this.cancelarElectivaExtrinseca();
   }
 
-  // =========================================================
+  // =======================================================
   // CERRAR DIÁLOGO
-  // =========================================================
+  // =======================================================
 
   cancelar(): void {
     this.dialogRef.close(false);
   }
-
 }

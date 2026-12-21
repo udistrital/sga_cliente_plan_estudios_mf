@@ -1,0 +1,519 @@
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+
+  --academic-primary: #075985;
+  --academic-primary-dark: #0c4a6e;
+  --academic-primary-soft: #eaf4fb;
+  --academic-text: #243247;
+  --academic-muted: #64748b;
+  --academic-border: #e2e8f0;
+  --academic-surface: #ffffff;
+  --academic-background: #f8fafc;
+}
+
+.prerrequisitos-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  background: var(--academic-background);
+  color: var(--academic-text);
+
+  h2[mat-dialog-title] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 22px 26px;
+    border-bottom: 1px solid #e5eaf1;
+    background: #fff;
+    color: #1e293b;
+    font-size: 19px;
+    font-weight: 750;
+
+    mat-icon {
+      color: var(--academic-primary);
+    }
+  }
+
+  mat-dialog-content {
+    max-height: 70vh;
+    padding: 22px 26px;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  mat-dialog-actions {
+    padding: 16px 26px;
+    margin: 0;
+    border-top: 1px solid var(--academic-border);
+    background: #fff;
+    gap: 10px;
+
+    button {
+      min-height: 40px;
+      border-radius: 8px;
+    }
+  }
+}
+
+/* Materia que se está agregando */
+
+.materia-seleccionada {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 17px 20px;
+  margin: 14px 0 20px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #eff6ff, #ffffff);
+
+  strong {
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 750;
+  }
+
+  span {
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: #dbeafe;
+    color: var(--academic-primary);
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+}
+
+/* Pregunta */
+
+.pregunta-prerrequisitos {
+  margin: 20px 0 12px;
+  color: var(--academic-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.opciones-prerrequisitos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--academic-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* Tarjeta principal */
+
+.seleccion-prerrequisitos {
+  margin-top: 22px;
+}
+
+.section-card {
+  padding: 20px;
+  border: 1px solid var(--academic-border);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, .035);
+}
+
+.section-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h4 {
+    margin: 0 0 6px;
+    color: var(--academic-text);
+    font-size: 16px;
+    font-weight: 750;
+  }
+
+  p {
+    margin: 0;
+    color: var(--academic-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.section-card__counter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #eff6ff;
+  white-space: nowrap;
+
+  strong {
+    color: var(--academic-primary);
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  span {
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+/* Acordeón */
+
+.semester-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+
+  mat-expansion-panel {
+    margin: 0;
+    border: 1px solid var(--academic-border);
+    border-radius: 12px !important;
+    background: #fff;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, .035) !important;
+    overflow: hidden;
+    transition: border-color .2s ease, box-shadow .2s ease;
+
+    &:hover {
+      border-color: #bfdbfe;
+    }
+
+    &.mat-expanded {
+      border-color: #93c5fd;
+      box-shadow: 0 4px 14px rgba(7, 89, 133, .07) !important;
+    }
+  }
+
+  ::ng-deep .mat-expansion-panel-header {
+    min-height: 76px;
+    padding: 0 20px;
+    background: #fff;
+  }
+
+  ::ng-deep .mat-expansion-panel-header.mat-expanded {
+    background: #f8fbff;
+  }
+
+  ::ng-deep .mat-expansion-panel-body {
+    padding: 0 20px 20px;
+  }
+}
+
+/* Título del semestre */
+
+.semester-title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  &__number {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: var(--academic-primary-soft);
+    color: var(--academic-primary);
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    strong {
+      color: var(--academic-text);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    span {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+  }
+}
+
+.semester-credits {
+  padding: 7px 11px;
+  border: 1px solid #dbeafe;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: var(--academic-primary);
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+/* Barra de herramientas */
+
+.semester-content {
+  padding-top: 14px;
+  border-top: 1px solid #edf1f5;
+}
+
+.semester-table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 13px;
+
+  span {
+    color: var(--academic-muted);
+    font-size: 12px;
+  }
+
+  button {
+    min-height: 35px;
+    border-color: #dbeafe;
+    border-radius: 8px;
+    color: var(--academic-primary);
+    font-size: 11px;
+    font-weight: 650;
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+  }
+}
+
+/* Tabla académica */
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--academic-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.academic-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  .mat-mdc-header-row {
+    height: 48px;
+    background: #f1f5f9;
+  }
+
+  .mat-mdc-header-cell {
+    padding: 0 16px;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .55px;
+    text-transform: uppercase;
+    border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+
+  .mat-mdc-row {
+    height: 58px;
+    transition: background .15s ease;
+  }
+
+  .mat-mdc-cell {
+    padding: 9px 16px;
+    color: #475569;
+    font-size: 12px;
+    border-bottom: 1px solid #edf1f5;
+  }
+
+  .mat-mdc-row:last-child .mat-mdc-cell {
+    border-bottom: none;
+  }
+
+  .mat-mdc-row:hover {
+    background: #f5faff;
+  }
+
+  .mat-mdc-cell strong {
+    color: var(--academic-text);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .mat-mdc-cell:first-child,
+  .mat-mdc-header-cell:first-child {
+    width: 52px;
+    text-align: center;
+  }
+}
+
+.subject-name {
+  display: flex;
+  align-items: center;
+  min-width: 220px;
+}
+
+.credit-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--academic-primary-soft);
+  color: var(--academic-primary);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Materia seleccionada */
+
+.academic-table .selected-prerequisite-row {
+  background: #eff6ff;
+
+  .mat-mdc-cell {
+    color: #174f7d;
+  }
+
+  &:hover {
+    background: #eaf4fb;
+  }
+}
+
+/* Resumen */
+
+.prerequisite-summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #eff6ff, #ffffff);
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: #dbeafe;
+    color: var(--academic-primary);
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    strong {
+      color: var(--academic-text);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    span {
+      color: var(--academic-muted);
+      font-size: 12px;
+    }
+  }
+}
+
+/* Estado vacío */
+
+.empty-semester {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 150px;
+  padding: 25px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  text-align: center;
+
+  mat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 36px;
+    color: #94a3b8;
+  }
+
+  strong {
+    color: #475569;
+    font-size: 13px;
+  }
+
+  span {
+    color: #94a3b8;
+    font-size: 12px;
+  }
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .prerrequisitos-dialog {
+    h2[mat-dialog-title] {
+      padding: 18px;
+    }
+
+    mat-dialog-content {
+      padding: 16px;
+    }
+
+    mat-dialog-actions {
+      padding: 12px 16px;
+    }
+  }
+
+  .section-card {
+    padding: 14px;
+  }
+
+  .section-card__header {
+    align-items: flex-start;
+  }
+
+  .semester-table-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .semester-title {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 500px) {
+  .section-card__header {
+    flex-direction: column;
+  }
+
+  .materia-seleccionada {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .semester-credits {
+    font-size: 10px;
+    padding: 5px 7px;
+  }
+}

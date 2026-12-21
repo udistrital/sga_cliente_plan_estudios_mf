@@ -39,7 +39,10 @@
         [linear]="true"
         class="crear-plan-stepper">
 
-        <!-- PASO 1 -->
+        <!-- ================================================= -->
+        <!-- PASO 1: INFORMACIÓN GENERAL                       -->
+        <!-- ================================================= -->
+
         <mat-step
           [stepControl]="formGroupPlanEstudio"
           [errorMessage]="'GLOBAL.diligenciar_paso' | translate">
@@ -76,8 +79,10 @@
                 type="button"
                 (click)="limpiar()"
                 [hidden]="!enEdicionPlanEstudio() || !modoCreacion()">
+
                 <mat-icon>cleaning_services</mat-icon>
                 {{ 'GLOBAL.Limpiar' | translate }}
+
               </button>
 
               <button
@@ -87,17 +92,25 @@
                 (click)="guardar(stepper)"
                 [disabled]="formGroupPlanEstudio.invalid || loading()"
                 [hidden]="!enEdicionPlanEstudio()">
+
                 {{ 'GLOBAL.guardar_continuar' | translate }}
-                <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+
+                <mat-icon iconPositionEnd>
+                  arrow_forward
+                </mat-icon>
+
               </button>
 
             </div>
+
           </section>
+
         </mat-step>
 
-        
-        
-        <!-- PASO 2 -->
+        <!-- ================================================= -->
+        <!-- PASO 2: PARAMETRIZACIÓN SEMESTRAL                  -->
+        <!-- ================================================= -->
+
         <mat-step>
 
           <ng-template matStepLabel>
@@ -117,6 +130,7 @@
             </div>
 
             <!-- INFORMACIÓN DEL PROYECTO -->
+
             <div class="project-info-card">
 
               <div class="project-info-card__icon">
@@ -144,18 +158,20 @@
 
             <div class="info-banner">
               <mat-icon>info</mat-icon>
+
               <span>
                 {{ 'plan_estudios.mensaje_tabla_espacios_si_vacio_solicite_inclusion' | translate }}
               </span>
             </div>
 
             <!-- ================================================= -->
-            <!-- ESPACIOS ACADÉMICOS DISPONIBLES                    -->
+            <!-- ESPACIOS ACADÉMICOS DISPONIBLES                  -->
             <!-- ================================================= -->
 
             <div class="section-card">
 
               <div class="section-card__header">
+
                 <div>
                   <h4>
                     {{ 'plan_estudios.espacios_disponibles' | translate }}
@@ -175,9 +191,11 @@
                     {{ 'plan_estudios.disponibles' | translate }}
                   </span>
                 </div>
+
               </div>
 
               <!-- SELECTOR DE SEMESTRE -->
+
               <div class="semester-selector">
 
                 <mat-form-field
@@ -202,7 +220,9 @@
 
                   </mat-select>
 
-                  <mat-icon matPrefix>calendar_month</mat-icon>
+                  <mat-icon matPrefix>
+                    calendar_month
+                  </mat-icon>
 
                 </mat-form-field>
 
@@ -216,7 +236,579 @@
 
               </div>
 
-              <!-- BUSCADOR -->
+              <!-- ================================================= -->
+              <!-- ELECTIVA EXTRÍNSECA                              -->
+              <!-- ================================================= -->
+
+              <div class="electiva-extrinseca-card">
+
+                <div class="electiva-extrinseca-card__info">
+
+                  <div class="electiva-extrinseca-card__icon">
+                    <mat-icon>auto_stories</mat-icon>
+                  </div>
+
+                  <div class="electiva-extrinseca-card__content">
+                    <strong>Electiva extrínseca</strong>
+
+                    <span>
+                      Agrega una materia electiva que no pertenece al catálogo
+                      de espacios académicos disponibles.
+                    </span>
+                  </div>
+
+                </div>
+
+                <button
+                  mat-stroked-button
+                  color="primary"
+                  type="button"
+                  class="electiva-extrinseca-card__button"
+                  [disabled]="mostrarFormularioElectiva() || mostrarFormularioRama()"
+                  (click)="agregarElectivaExtrinseca()">
+
+                  <mat-icon>add_circle_outline</mat-icon>
+                  Agregar electiva extrínseca
+
+                </button>
+
+              </div>
+
+              <!-- FORMULARIO ELECTIVA EXTRÍNSECA -->
+
+              @if (mostrarFormularioElectiva()) {
+
+                <div class="electiva-extrinseca-form">
+
+                  <div class="electiva-extrinseca-form__header">
+
+                    <div class="electiva-extrinseca-form__heading">
+
+                      <div class="electiva-extrinseca-form__heading-icon">
+                        <mat-icon>edit_note</mat-icon>
+                      </div>
+
+                      <div>
+                        <strong>Configurar electiva extrínseca</strong>
+
+                        <p>
+                          Registra los créditos de la materia que deseas incorporar
+                          al semestre seleccionado.
+                        </p>
+                      </div>
+
+                    </div>
+
+                    <span class="electiva-extrinseca-form__badge">
+                      Nueva materia
+                    </span>
+
+                  </div>
+
+                  <div class="electiva-extrinseca-form__body">
+
+                    <div class="electiva-extrinseca-form__description">
+
+                      <div class="electiva-extrinseca-form__description-icon">
+                        <mat-icon>auto_stories</mat-icon>
+                      </div>
+
+                      <div>
+                        <span>Nombre de la materia</span>
+                        <strong>Electiva extrínseca</strong>
+                        <small>Materia externa al catálogo académico.</small>
+                      </div>
+
+                    </div>
+
+                    <div class="electiva-extrinseca-form__credits">
+
+                      <mat-form-field appearance="outline">
+                        <mat-label>Número de créditos</mat-label>
+
+                        <input
+                          matInput
+                          type="number"
+                          min="1"
+                          step="1"
+                          placeholder="Ej. 3"
+                          [value]="creditosElectiva() ?? ''"
+                          (input)="cambiarCreditosElectiva($event)">
+
+                        <mat-icon matPrefix>school</mat-icon>
+
+                        <mat-hint>
+                          Ingresa un número entero mayor que cero.
+                        </mat-hint>
+
+                        @if (creditosElectiva() !== null && !esElectivaValida()) {
+                          <mat-error>
+                            {{ mensajeErrorCreditosElectiva() }}
+                          </mat-error>
+                        }
+
+                      </mat-form-field>
+
+                    </div>
+
+                  </div>
+
+                  <div class="electiva-extrinseca-form__actions">
+
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="cancelarElectivaExtrinseca()">
+
+                      <mat-icon>close</mat-icon>
+                      Cancelar
+
+                    </button>
+
+                    <button
+                      mat-flat-button
+                      color="primary"
+                      type="button"
+                      [disabled]="!esElectivaValida()"
+                      (click)="confirmarElectivaExtrinseca()">
+
+                      <mat-icon>add</mat-icon>
+                      Agregar al semestre
+
+                    </button>
+
+                  </div>
+
+                </div>
+
+              }
+
+              <!-- ================================================= -->
+              <!-- RAMAS - ELECTIVA INTRÍNSECA                      -->
+              <!-- ================================================= -->
+
+              <div class="rama-card">
+
+                <div class="rama-card__info">
+
+                  <div class="rama-card__icon">
+                    <mat-icon>account_tree</mat-icon>
+                  </div>
+
+                  <div class="rama-card__content">
+
+                    <strong>Ramas - Electiva intrínseca</strong>
+
+                    <span>
+                      Crea una rama académica, define sus créditos y selecciona
+                      las materias que podrán conformarla.
+                    </span>
+
+                  </div>
+
+                </div>
+
+                <button
+                  mat-stroked-button
+                  color="primary"
+                  type="button"
+                  class="rama-card__button"
+                  [disabled]="mostrarFormularioRama() || mostrarFormularioElectiva()"
+                  (click)="crearRama()">
+
+                  <mat-icon>add_circle_outline</mat-icon>
+                  Crear rama
+
+                </button>
+
+              </div>
+
+              <!-- ================================================= -->
+              <!-- FORMULARIO PARA CREAR UNA RAMA                   -->
+              <!-- ================================================= -->
+
+              @if (mostrarFormularioRama()) {
+
+                <div class="rama-form">
+
+                  <!-- ENCABEZADO -->
+
+                  <div class="rama-form__header">
+
+                    <div class="rama-form__heading">
+
+                      <div class="rama-form__heading-icon">
+                        <mat-icon>account_tree</mat-icon>
+                      </div>
+
+                      <div>
+                        <strong>Configurar rama académica</strong>
+
+                        <p>
+                          Define el nombre, los créditos y las materias que
+                          estarán asociadas a esta rama.
+                        </p>
+                      </div>
+
+                    </div>
+
+                    <span class="rama-form__badge">
+                      Electiva intrínseca
+                    </span>
+
+                  </div>
+
+                  <!-- CONFIGURACIÓN DE LA RAMA -->
+
+                  <div class="rama-form__body">
+
+                    <!-- CONTINUIDAD DE RAMA -->
+
+                    @if (ramasAnterioresDisponibles().length > 0) {
+
+                      <div class="rama-form__continuidad">
+
+                        <div class="rama-form__field-heading">
+
+                          <mat-icon>merge_type</mat-icon>
+
+                          <div>
+                            <strong>Continuidad de una rama</strong>
+
+                            <span>
+                              Puedes crear una rama nueva o continuar una
+                              existente de un semestre anterior.
+                            </span>
+                          </div>
+
+                        </div>
+
+                        <mat-radio-group
+                          class="rama-form__radio-group"
+                          [value]="ramaContinuaSeleccionada() ? 'continuidad' : 'nueva'"
+                          (change)="cambiarModoRama($event.value)">
+
+                          <mat-radio-button value="nueva">
+                            Crear una rama nueva
+                          </mat-radio-button>
+
+                          <mat-radio-button value="continuidad">
+                            Continuar una rama anterior
+                          </mat-radio-button>
+
+                        </mat-radio-group>
+
+                        @if (ramaContinuaSeleccionada() !== null) {
+
+                          <mat-form-field
+                            appearance="outline"
+                            class="rama-form__full-field">
+
+                            <mat-label>Seleccionar rama anterior</mat-label>
+
+                            <mat-select
+                              [value]="ramaContinuaSeleccionada()"
+                              (selectionChange)="seleccionarContinuidadRama($event.value)">
+
+                              <mat-option
+                                *ngFor="let rama of ramasAnterioresDisponibles()"
+                                [value]="rama">
+
+                                {{ rama.nombre }}
+                                — Semestre {{ rama.semestre }}
+
+                              </mat-option>
+
+                            </mat-select>
+
+                            <mat-icon matPrefix>account_tree</mat-icon>
+
+                          </mat-form-field>
+
+                          @if (ramaContinuaSeleccionada()) {
+
+                            <div class="rama-form__continuidad-preview">
+
+                              <mat-icon>info</mat-icon>
+
+                              <div>
+                                <span>Nombre de la rama continuada</span>
+
+                                <strong>
+                                  {{ nombreRamaContinuidad() }}
+                                </strong>
+
+                                <small>
+                                  Se conservará la relación con la rama
+                                  seleccionada y se actualizará su consecutivo.
+                                </small>
+                              </div>
+
+                            </div>
+
+                          }
+
+                        }
+
+                      </div>
+
+                    }
+
+                    <!-- NOMBRE DE LA RAMA -->
+
+                    <div class="rama-form__name">
+
+                      <mat-form-field
+                        appearance="outline"
+                        class="rama-form__full-field">
+
+                        <mat-label>Nombre de la rama</mat-label>
+
+                        <input
+                          matInput
+                          type="text"
+                          placeholder="Ej. Profundización"
+                          [value]="nombreRama()"
+                          (input)="cambiarNombreRama($event)"
+                          [readonly]="ramaContinuaSeleccionada() !== null">
+
+                        <mat-icon matPrefix>label</mat-icon>
+
+                        <mat-hint>
+                          @if (ramaContinuaSeleccionada()) {
+                            El nombre se obtiene de la rama anterior.
+                          } @else {
+                            Ingresa el nombre base. No agregues números romanos.
+                          }
+                        </mat-hint>
+
+                      </mat-form-field>
+
+                    </div>
+
+                    <!-- CRÉDITOS -->
+
+                    <div class="rama-form__credits">
+
+                      <mat-form-field appearance="outline">
+
+                        <mat-label>Créditos de la rama</mat-label>
+
+                        <input
+                          matInput
+                          type="number"
+                          min="1"
+                          step="1"
+                          placeholder="Ej. 3"
+                          [value]="creditosRama() ?? ''"
+                          (input)="cambiarCreditosRama($event)">
+
+                        <mat-icon matPrefix>school</mat-icon>
+
+                        <mat-hint>
+                          Define los créditos que representará esta rama.
+                        </mat-hint>
+
+                      </mat-form-field>
+
+                    </div>
+
+                  </div>
+
+                  <!-- ================================================= -->
+                  <!-- MATERIAS DISPONIBLES PARA LA RAMA                -->
+                  <!-- ================================================= -->
+
+                  @if (esConfiguracionRamaValida()) {
+
+                    <div class="rama-materias">
+
+                      <div class="rama-materias__header">
+
+                        <div>
+
+                          <h5>
+                            Materias disponibles para esta rama
+                          </h5>
+
+                          <p>
+                            Selecciona las materias que podrán conformar la rama.
+                            Solo se muestran espacios académicos con
+                            {{ creditosRama() }} crédito(s).
+                          </p>
+
+                        </div>
+
+                        <div class="rama-materias__counter">
+
+                          <strong>
+                            {{ materiasSeleccionadasRama().length }}
+                          </strong>
+
+                          <span>
+                            seleccionadas
+                          </span>
+
+                        </div>
+
+                      </div>
+
+                      <!-- BUSCADOR DE MATERIAS DE LA RAMA -->
+
+                      <mat-form-field
+                        appearance="outline"
+                        class="rama-materias__filter">
+
+                        <mat-label>Buscar materia</mat-label>
+
+                        <input
+                          matInput
+                          [value]="filtroMateriasRama()"
+                          (input)="filtrarMateriasRama($event)"
+                          placeholder="Buscar por código o nombre">
+
+                        <mat-icon matPrefix>search</mat-icon>
+
+                      </mat-form-field>
+
+                      <!-- LISTADO DE MATERIAS -->
+
+                      <div class="rama-materias__list">
+
+                        @if (materiasDisponiblesRama().length > 0) {
+
+                          <div
+                            class="rama-materia-item"
+                            *ngFor="let materia of materiasDisponiblesRama()">
+
+                            <mat-checkbox
+                              color="primary"
+                              [checked]="esMateriaSeleccionadaRama(materia.Id)"
+                              (change)="toggleMateriaRama(materia.Id, $event.checked)">
+
+                              <div class="rama-materia-item__content">
+
+                                <div class="rama-materia-item__name">
+
+                                  <strong>
+                                    {{ materia.nombre }}
+                                  </strong>
+
+                                  <span>
+                                    Código: {{ materia.codigo || 'Sin código' }}
+                                  </span>
+
+                                </div>
+
+                                <div class="rama-materia-item__credits">
+
+                                  <mat-icon>school</mat-icon>
+
+                                  <strong>
+                                    {{ materia.creditos }}
+                                  </strong>
+
+                                  <span>
+                                    créditos
+                                  </span>
+
+                                </div>
+
+                              </div>
+
+                            </mat-checkbox>
+
+                          </div>
+
+                        } @else {
+
+                          <div class="rama-materias__empty">
+
+                            <mat-icon>search_off</mat-icon>
+
+                            <strong>
+                              No hay materias disponibles
+                            </strong>
+
+                            <span>
+                              No se encontraron espacios académicos con
+                              {{ creditosRama() }} crédito(s).
+                            </span>
+
+                          </div>
+
+                        }
+
+                      </div>
+
+                      <!-- INFORMACIÓN DE SELECCIÓN -->
+
+                      <div class="rama-materias__selection-info">
+
+                        <mat-icon>info</mat-icon>
+
+                        <span>
+                          Las materias seleccionadas quedarán asociadas a la rama.
+                          Sus créditos individuales no se sumarán al resumen
+                          del semestre; se contabilizarán únicamente los
+                          {{ creditosRama() }} crédito(s) definidos para la rama.
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                  } @else {
+
+                    <div class="rama-form__hint">
+
+                      <mat-icon>tips_and_updates</mat-icon>
+
+                      <span>
+                        Ingresa un nombre y una cantidad válida de créditos
+                        para consultar las materias disponibles.
+                      </span>
+
+                    </div>
+
+                  }
+
+                  <!-- ACCIONES DEL FORMULARIO -->
+
+                  <div class="rama-form__actions">
+
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="cancelarRama()">
+
+                      <mat-icon>close</mat-icon>
+                      Cancelar
+
+                    </button>
+
+                    <button
+                      mat-flat-button
+                      color="primary"
+                      type="button"
+                      [disabled]="!esRamaValida()"
+                      (click)="confirmarRama()">
+
+                      <mat-icon>add</mat-icon>
+                      Agregar rama al semestre
+
+                    </button>
+
+                  </div>
+
+                </div>
+
+              }
+
+              <!-- ================================================= -->
+              <!-- BUSCADOR DE ESPACIOS ACADÉMICOS                  -->
+              <!-- ================================================= -->
+
               <div class="toolbar-espacios">
 
                 <mat-form-field
@@ -233,13 +825,16 @@
                     (input)="aplicarFiltro($event)"
                     [placeholder]="'plan_estudios.buscar_nombre_clase' | translate">
 
-                  <mat-icon matPrefix>search</mat-icon>
+                  <mat-icon matPrefix>
+                    search
+                  </mat-icon>
 
                 </mat-form-field>
 
               </div>
 
               <!-- TABLA DE ESPACIOS DISPONIBLES -->
+
               <div class="table-container">
 
                 <table
@@ -248,31 +843,45 @@
                   class="academic-table">
 
                   <!-- Número -->
+
                   <ng-container matColumnDef="#">
-                    <th mat-header-cell *matHeaderCellDef>#</th>
+
+                    <th mat-header-cell *matHeaderCellDef>
+                      #
+                    </th>
 
                     <td mat-cell *matCellDef="let element; let i = index">
                       {{ i + 1 }}
                     </td>
+
                   </ng-container>
 
                   <!-- Código -->
+
                   <ng-container matColumnDef="codigo">
+
                     <th mat-header-cell *matHeaderCellDef>
                       {{ 'plan_estudios.codigo' | translate }}
                     </th>
 
                     <td mat-cell *matCellDef="let element">
-                      <strong>{{ element.codigo }}</strong>
+
+                      <strong>
+                        {{ element.codigo }}
+                      </strong>
 
                       <small *ngIf="element.codigo_abreviacion">
                         {{ element.codigo_abreviacion }}
                       </small>
+
                     </td>
+
                   </ng-container>
 
                   <!-- Nombre -->
+
                   <ng-container matColumnDef="nombre">
+
                     <th mat-header-cell *matHeaderCellDef>
                       {{ 'plan_estudios.espacio_academico' | translate }}
                     </th>
@@ -280,10 +889,13 @@
                     <td mat-cell *matCellDef="let element">
                       {{ element.nombre }}
                     </td>
+
                   </ng-container>
 
                   <!-- Tipo de materia -->
+
                   <ng-container matColumnDef="tipo_espacio">
+
                     <th mat-header-cell *matHeaderCellDef>
                       {{ 'plan_estudios.tipo_espacio' | translate }}
                     </th>
@@ -291,10 +903,13 @@
                     <td mat-cell *matCellDef="let element">
                       —
                     </td>
+
                   </ng-container>
 
                   <!-- Créditos -->
+
                   <ng-container matColumnDef="creditos">
+
                     <th mat-header-cell *matHeaderCellDef>
                       {{ 'plan_estudios.creditos' | translate }}
                     </th>
@@ -302,37 +917,55 @@
                     <td mat-cell *matCellDef="let element">
                       {{ element.creditos }}
                     </td>
+
                   </ng-container>
 
                   <!-- HTD -->
+
                   <ng-container matColumnDef="htd">
-                    <th mat-header-cell *matHeaderCellDef>HTD</th>
+
+                    <th mat-header-cell *matHeaderCellDef>
+                      HTD
+                    </th>
 
                     <td mat-cell *matCellDef="let element">
                       {{ element.htd }}
                     </td>
+
                   </ng-container>
 
                   <!-- HTC -->
+
                   <ng-container matColumnDef="htc">
-                    <th mat-header-cell *matHeaderCellDef>HTC</th>
+
+                    <th mat-header-cell *matHeaderCellDef>
+                      HTC
+                    </th>
 
                     <td mat-cell *matCellDef="let element">
                       {{ element.htc }}
                     </td>
+
                   </ng-container>
 
                   <!-- HTA -->
+
                   <ng-container matColumnDef="hta">
-                    <th mat-header-cell *matHeaderCellDef>HTA</th>
+
+                    <th mat-header-cell *matHeaderCellDef>
+                      HTA
+                    </th>
 
                     <td mat-cell *matCellDef="let element">
                       {{ element.hta }}
                     </td>
+
                   </ng-container>
 
                   <!-- Espacios requeridos -->
+
                   <ng-container matColumnDef="espacios_requeridos">
+
                     <th mat-header-cell *matHeaderCellDef>
                       {{ 'plan_estudios.espacios_requeridos' | translate }}
                     </th>
@@ -340,10 +973,13 @@
                     <td mat-cell *matCellDef="let element">
                       —
                     </td>
+
                   </ng-container>
 
                   <!-- Acción -->
+
                   <ng-container matColumnDef="acciones">
+
                     <th mat-header-cell *matHeaderCellDef>
                       {{ 'plan_estudios.accion' | translate }}
                     </th>
@@ -362,7 +998,10 @@
                       </button>
 
                     </td>
+
                   </ng-container>
+
+                  <!-- Filas -->
 
                   <tr
                     mat-header-row
@@ -374,11 +1013,13 @@
                     *matRowDef="
                       let row;
                       columns: displayedColumnsEspaciosAcademicos;
-                    "
-                    [class.selected-row]="espacioSeleccionado()?.Id === row.Id">
+                    ">
                   </tr>
 
+                  <!-- Sin resultados -->
+
                   <tr *matNoDataRow>
+
                     <td
                       class="mat-cell"
                       [attr.colspan]="displayedColumnsEspaciosAcademicos.length">
@@ -386,11 +1027,14 @@
                       {{ 'plan_estudios.sin_espacios_disponibles' | translate }}
 
                     </td>
+
                   </tr>
 
                 </table>
 
               </div>
+
+              <!-- PAGINADOR -->
 
               <mat-paginator
                 #paginatorEspacios
@@ -400,200 +1044,16 @@
                 showFirstLastButtons>
               </mat-paginator>
 
-              <!-- ================================================= -->
-              <!-- SELECCIÓN DEL TIPO DE MATERIA                     -->
-              <!-- ================================================= -->
-
-              @if (espacioSeleccionado()) {
-
-                <div class="section-card tipo-espacio-selection">
-
-                  <div class="section-card__header">
-                    <div>
-                      <h4>
-                        {{ 'plan_estudios.seleccionar_tipo_espacio' | translate }}
-                      </h4>
-
-                      <p>
-                        {{ 'plan_estudios.descripcion_seleccionar_tipo_espacio' | translate }}
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- ESPACIO SELECCIONADO -->
-                  <div class="materia-seleccionada">
-
-                    <mat-icon>menu_book</mat-icon>
-
-                    <div>
-                      <strong>
-                        {{ espacioSeleccionado()?.nombre }}
-                      </strong>
-
-                      <span>
-                        {{ espacioSeleccionado()?.codigo }}
-                      </span>
-                    </div>
-
-                  </div>
-
-                  <!-- CATÁLOGO DINÁMICO DE TIPOS -->
-                  @if (clasesEspaciosAcademicos().length > 0) {
-
-                    <div class="table-container">
-
-                      <table class="academic-table">
-
-                        <thead>
-                          <tr>
-                            <th>
-                              {{ 'plan_estudios.codigo' | translate }}
-                            </th>
-
-                            <th>
-                              {{ 'plan_estudios.tipo_espacio' | translate }}
-                            </th>
-
-                            <th>
-                              {{ 'plan_estudios.seleccionar' | translate }}
-                            </th>
-                          </tr>
-                        </thead>
-
-                        <tbody>
-
-                          @for (
-                            tipo of clasesEspaciosAcademicos();
-                            track tipo.Id
-                          ) {
-
-                            <tr
-                              [class.selected-row]="tipoMateriaSeleccionado()?.Id === tipo.Id">
-
-                              <td>
-                                <strong>
-                                  {{
-                                    tipo.CodigoAbreviacion
-                                    || tipo.codigo_abreviacion
-                                    || tipo.codigo
-                                    || tipo.Codigo
-                                  }}
-                                </strong>
-                              </td>
-
-                              <td>
-                                {{
-                                  tipo.Nombre
-                                  || tipo.nombre
-                                }}
-                              </td>
-
-                              <td>
-
-                                <mat-radio-button
-                                  [checked]="tipoMateriaSeleccionado()?.Id === tipo.Id"
-                                  (change)="seleccionarTipoMateria(tipo)"
-                                  [value]="tipo.Id">
-
-                                </mat-radio-button>
-
-                              </td>
-
-                            </tr>
-
-                          }
-
-                        </tbody>
-
-                      </table>
-
-                    </div>
-
-                    <!-- TIPO SELECCIONADO -->
-                    @if (tipoMateriaSeleccionado()) {
-
-                      <div class="info-banner">
-
-                        <mat-icon>check_circle</mat-icon>
-
-                        <span>
-                          {{ 'plan_estudios.tipo_espacio_seleccionado' | translate }}:
-
-                          <strong>
-                            {{
-                              tipoMateriaSeleccionado()?.CodigoAbreviacion
-                              || tipoMateriaSeleccionado()?.codigo_abreviacion
-                              || tipoMateriaSeleccionado()?.codigo
-                              || tipoMateriaSeleccionado()?.Codigo
-                            }}
-                          </strong>
-
-                          -
-                          {{
-                            tipoMateriaSeleccionado()?.Nombre
-                            || tipoMateriaSeleccionado()?.nombre
-                          }}
-
-                        </span>
-
-                      </div>
-
-                    }
-
-                    <!-- CONFIRMAR SELECCIÓN Y AGREGAR -->
-                    <div class="semester-actions">
-
-                      <button
-                        mat-stroked-button
-                        type="button"
-                        (click)="seleccionarEspacio(null)">
-
-                        <mat-icon>close</mat-icon>
-
-                        {{ 'GLOBAL.cancelar' | translate }}
-
-                      </button>
-
-                      <button
-                        mat-flat-button
-                        color="primary"
-                        type="button"
-                        [disabled]="!tipoMateriaSeleccionado()"
-                        (click)="agregarEspacioSeleccionado()">
-
-                        <mat-icon>playlist_add</mat-icon>
-
-                        {{ 'plan_estudios.agregar_semestre' | translate }}
-
-                      </button>
-
-                    </div>
-
-                  } @else {
-
-                    <div class="sin-prerrequisitos-disponibles">
-
-                      <mat-icon>info</mat-icon>
-
-                      {{ 'plan_estudios.sin_tipos_materia' | translate }}
-
-                    </div>
-
-                  }
-
-                </div>
-
-              }
-
             </div>
 
             <!-- ================================================= -->
-            <!-- DISTRIBUCIÓN POR SEMESTRES                         -->
+            <!-- DISTRIBUCIÓN POR SEMESTRES                        -->
             <!-- ================================================= -->
 
             <div class="semester-section">
 
               <div class="section-card__header">
+
                 <div>
                   <h4>
                     {{ 'plan_estudios.distribucion_semestres' | translate }}
@@ -605,15 +1065,22 @@
                 </div>
 
                 <div class="section-card__counter">
-                  <strong>{{ dataSemestre.data.length }}</strong>
+
+                  <strong>
+                    {{ dataSemestre.data.length }}
+                  </strong>
 
                   <span>
                     {{ 'plan_estudios.semestres' | translate }}
                   </span>
+
                 </div>
+
               </div>
 
-              <mat-accordion class="semester-accordion" multi>
+              <mat-accordion
+                class="semester-accordion"
+                multi>
 
                 <mat-expansion-panel
                   *ngFor="let semestre of dataSemestre.data; let numero = index"
@@ -623,6 +1090,7 @@
                   <mat-expansion-panel-header>
 
                     <mat-panel-title>
+
                       <div class="semester-title">
 
                         <div class="semester-title__number">
@@ -630,31 +1098,40 @@
                         </div>
 
                         <div class="semester-title__info">
+
                           <strong>
                             {{ 'plan_estudios.semestre' | translate }} {{ numero + 1 }}
                           </strong>
 
                           <span>
-                            {{ semestre.length }}
-                            {{ 'plan_estudios.materias_asignadas' | translate }}
+                            {{ semestre.length + (ramasPorSemestre(numero)?.length || 0) }}
+                            elementos académicos
                           </span>
+
                         </div>
 
                       </div>
+
                     </mat-panel-title>
 
                     <mat-panel-description>
+
                       <span class="semester-credits">
                         {{ dataSemestreTotal()[numero]?.[0]?.creditos || 0 }}
                         {{ 'plan_estudios.creditos_semestre' | translate }}
                       </span>
+
                     </mat-panel-description>
 
                   </mat-expansion-panel-header>
 
                   <div class="semester-content">
 
-                    @if (semestre.length === 0) {
+                    <!-- SEMESTRE VACÍO -->
+                    @if (
+                      (semestre?.length ?? 0) === 0 &&
+                      (ramasPorSemestre(numero)?.length ?? 0) === 0
+                    ) {
 
                       <div class="empty-semester">
 
@@ -682,196 +1159,467 @@
 
                     } @else {
 
-                      <div class="table-container">
+                      <!-- TABLA DE MATERIAS ASIGNADAS -->
 
-                        <table
-                          mat-table
-                          [dataSource]="semestre"
-                          class="academic-table semester-table"
-                          cdkDropList
-                          cdkDropListOrientation="vertical"
-                          [cdkDropListData]="semestre"
-                          (cdkDropListDropped)="reordenarEspacios($event, numero)">
+                      @if (semestre.length > 0) {
 
-                          <!-- Código -->
-                          <ng-container matColumnDef="codigo">
+                        <div class="table-container">
 
-                            <th mat-header-cell *matHeaderCellDef>
-                              {{ 'plan_estudios.codigo' | translate }}
-                            </th>
+                          <table
+                            mat-table
+                            [dataSource]="semestre"
+                            class="academic-table semester-table"
+                            cdkDropList
+                            cdkDropListOrientation="vertical"
+                            [cdkDropListData]="semestre"
+                            (cdkDropListDropped)="reordenarEspacios($event, numero)">
 
-                            <td mat-cell *matCellDef="let element">
+                            <!-- Código -->
 
-                              <div class="semester-subject-name">
+                            <ng-container matColumnDef="codigo">
 
-                                <mat-icon
-                                  class="drag-indicator"
-                                  cdkDragHandle
-                                  [matTooltip]="'plan_estudios.arrastrar_reordenar' | translate">
+                              <th mat-header-cell *matHeaderCellDef>
+                                {{ 'plan_estudios.codigo' | translate }}
+                              </th>
 
-                                  drag_indicator
+                              <td mat-cell *matCellDef="let element">
 
-                                </mat-icon>
+                                <div class="semester-subject-name">
+
+                                  <mat-icon
+                                    class="drag-indicator"
+                                    cdkDragHandle
+                                    [matTooltip]="'plan_estudios.arrastrar_reordenar' | translate">
+                                    drag_indicator
+                                  </mat-icon>
+
+                                  <strong>
+                                    {{ element.codigo }}
+                                  </strong>
+
+                                </div>
+
+                              </td>
+
+                            </ng-container>
+
+                            <!-- Nombre -->
+
+                            <ng-container matColumnDef="nombre">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                {{ 'plan_estudios.espacio_academico' | translate }}
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
+                                {{ element.nombre }}
+                              </td>
+
+                            </ng-container>
+
+                            <!-- Tipo de materia -->
+
+                            <ng-container matColumnDef="tipo_espacio">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                {{ 'plan_estudios.tipo_espacio' | translate }}
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
 
                                 <strong>
-                                  {{ element.codigo }}
+                                  {{ element.tipo_materia_str || '—' }}
                                 </strong>
+
+                              </td>
+
+                            </ng-container>
+
+                            <!-- Créditos -->
+
+                            <ng-container matColumnDef="creditos">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                {{ 'plan_estudios.creditos' | translate }}
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
+                                {{ element.creditos }}
+                              </td>
+
+                            </ng-container>
+
+                            <!-- HTD -->
+
+                            <ng-container matColumnDef="htd">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                HTD
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
+
+                                <ng-container
+                                  *ngIf="element._editandoHoras; else mostrarHtd">
+
+                                  <mat-form-field
+                                    appearance="outline"
+                                    class="campo-horas">
+
+                                    <input
+                                      matInput
+                                      type="number"
+                                      min="0"
+                                      step="1"
+                                      [(ngModel)]="element._htdTemporal">
+
+                                  </mat-form-field>
+
+                                </ng-container>
+
+                                <ng-template #mostrarHtd>
+                                  {{ element.htd ?? '—' }}
+                                </ng-template>
+
+                              </td>
+
+                            </ng-container>
+
+                            <!-- HTC -->
+
+                            <ng-container matColumnDef="htc">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                HTC
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
+
+                                <ng-container
+                                  *ngIf="element._editandoHoras; else mostrarHtc">
+
+                                  <mat-form-field
+                                    appearance="outline"
+                                    class="campo-horas">
+
+                                    <input
+                                      matInput
+                                      type="number"
+                                      min="0"
+                                      step="1"
+                                      [(ngModel)]="element._htcTemporal">
+
+                                  </mat-form-field>
+
+                                </ng-container>
+
+                                <ng-template #mostrarHtc>
+                                  {{ element.htc ?? '—' }}
+                                </ng-template>
+
+                              </td>
+
+                            </ng-container>
+
+                            <!-- HTA -->
+
+                            <ng-container matColumnDef="hta">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                HTA
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
+                                {{ element.hta ?? '—' }}
+                              </td>
+
+                            </ng-container>
+
+                            <!-- Espacios requeridos -->
+
+                            <ng-container matColumnDef="espacios_requeridos">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                {{ 'plan_estudios.espacios_requeridos' | translate }}
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
+                                {{ obtenerEspaciosRequeridos(element) }}
+                              </td>
+
+                            </ng-container>
+
+                            <!-- Acciones -->
+
+                            <ng-container matColumnDef="acciones">
+
+                              <th mat-header-cell *matHeaderCellDef>
+                                {{ 'plan_estudios.accion' | translate }}
+                              </th>
+
+                              <td mat-cell *matCellDef="let element">
+
+                                <div class="acciones-horas">
+
+                                  <!-- Editar horas -->
+
+                                  <button
+                                    *ngIf="!element._esElectivaExtrinseca && !element._editandoHoras"
+                                    mat-icon-button
+                                    color="primary"
+                                    type="button"
+                                    matTooltip="Editar horas"
+                                    (click)="editarHoras(element, numero)">
+
+                                    <mat-icon>edit</mat-icon>
+
+                                  </button>
+
+                                  <!-- Guardar edición -->
+
+                                  <button
+                                    *ngIf="element._editandoHoras"
+                                    mat-icon-button
+                                    color="primary"
+                                    type="button"
+                                    matTooltip="Guardar horas"
+                                    (click)="guardarHoras(element, numero)">
+
+                                    <mat-icon>check</mat-icon>
+
+                                  </button>
+
+                                  <!-- Cancelar edición -->
+
+                                  <button
+                                    *ngIf="element._editandoHoras"
+                                    mat-icon-button
+                                    color="warn"
+                                    type="button"
+                                    matTooltip="Cancelar edición"
+                                    (click)="cancelarEdicionHoras(element)">
+
+                                    <mat-icon>close</mat-icon>
+
+                                  </button>
+
+                                  <!-- Retirar del semestre -->
+
+                                  <button
+                                    *ngIf="!element._editandoHoras"
+                                    mat-icon-button
+                                    color="warn"
+                                    type="button"
+                                    [matTooltip]="'plan_estudios.retirar_semestre' | translate"
+                                    (click)="removeFromSemester(element, numero)">
+
+                                    <mat-icon>delete_outline</mat-icon>
+
+                                  </button>
+
+                                </div>
+
+                              </td>
+
+                            </ng-container>
+
+                            <!-- Filas -->
+
+                            <tr
+                              mat-header-row
+                              *matHeaderRowDef="displayedColumnsSemestre">
+                            </tr>
+
+                            <tr
+                              mat-row
+                              *matRowDef="
+                                let row;
+                                columns: displayedColumnsSemestre;
+                              "
+                              cdkDrag
+                              [cdkDragData]="row"
+                              [cdkDragDisabled]="row._editandoHoras"
+                              [ngClass]="{
+                                'fila-electiva-extrinseca': row._esElectivaExtrinseca
+                              }">
+                            </tr>
+
+                            <tr *matNoDataRow>
+
+                              <td
+                                class="mat-cell"
+                                [attr.colspan]="displayedColumnsSemestre.length">
+
+                                {{ 'plan_estudios.sin_espacios_asignados' | translate }}
+
+                              </td>
+
+                            </tr>
+
+                          </table>
+
+                        </div>
+
+                      }
+
+                    }
+
+                    <!-- ================================================= -->
+                    <!-- RAMAS DEL SEMESTRE                              -->
+                    <!-- ================================================= -->
+
+                    @if (ramasPorSemestre(numero).length > 0) {
+
+                      <div class="semester-branches">
+
+                        <div class="semester-branches__header">
+
+                          <div class="semester-branches__heading">
+
+                            <div class="semester-branches__icon">
+                              <mat-icon>account_tree</mat-icon>
+                            </div>
+
+                            <div>
+                              <strong>
+                                Ramas - Electivas intrínsecas
+                              </strong>
+
+                              <span>
+                                Ramas configuradas para este semestre.
+                              </span>
+                            </div>
+
+                          </div>
+
+                          <span class="semester-branches__counter">
+                            {{ ramasPorSemestre().length }}
+                            {{ ramasPorSemestre().length === 1 ? 'rama' : 'ramas' }}
+                          </span>
+
+                        </div>
+
+                        <div class="semester-branches__list">
+
+                          <div
+                            class="semester-branch-item"
+                            *ngFor="let rama of ramasPorSemestre(numero)">
+
+                            <div class="semester-branch-item__main">
+
+                              <div class="semester-branch-item__icon">
+                                <mat-icon>account_tree</mat-icon>
+                              </div>
+
+                              <div class="semester-branch-item__info">
+
+                                <strong>
+                                  {{ rama.nombre }}
+                                </strong>
+
+                                <span>
+                                  Electiva intrínseca
+                                </span>
 
                               </div>
 
-                            </td>
+                              <div class="semester-branch-item__credits">
 
-                          </ng-container>
+                                <strong>
+                                  {{ rama.creditos }}
+                                </strong>
 
-                          <!-- Nombre -->
-                          <ng-container matColumnDef="nombre">
+                                <span>
+                                  créditos
+                                </span>
 
-                            <th mat-header-cell *matHeaderCellDef>
-                              {{ 'plan_estudios.espacio_academico' | translate }}
-                            </th>
+                              </div>
 
-                            <td mat-cell *matCellDef="let element">
-                              {{ element.nombre }}
-                            </td>
+                            </div>
 
-                          </ng-container>
+                            <div class="semester-branch-item__details">
 
-                          <!-- Tipo de materia -->
-                          <ng-container matColumnDef="tipo_espacio">
+                              <div class="semester-branch-item__subjects">
 
-                            <th mat-header-cell *matHeaderCellDef>
-                              {{ 'plan_estudios.tipo_espacio' | translate }}
-                            </th>
+                                <div class="semester-branch-item__subjects-heading">
 
-                            <td mat-cell *matCellDef="let element">
+                                  <mat-icon>menu_book</mat-icon>
 
-                              <strong>
-                                {{ element.tipo_materia_str || '—' }}
-                              </strong>
+                                  <strong>
+                                    Materias asociadas
+                                  </strong>
 
-                            </td>
+                                  <span>
+                                    {{ rama.materias?.length || 0 }}
+                                  </span>
 
-                          </ng-container>
+                                </div>
 
-                          <!-- Créditos -->
-                          <ng-container matColumnDef="creditos">
+                                <!-- @if (rama.materias?.length > 0) {
 
-                            <th mat-header-cell *matHeaderCellDef>
-                              {{ 'plan_estudios.creditos' | translate }}
-                            </th>
+                                  <div class="semester-branch-item__subject-list">
 
-                            <td mat-cell *matCellDef="let element">
-                              {{ element.creditos }}
-                            </td>
+                                    <span
+                                      class="semester-branch-item__subject"
+                                      *ngFor="let materia of rama.materiasDetalle">
 
-                          </ng-container>
+                                      {{ materia.nombre }}
 
-                          <!-- HTD -->
-                          <ng-container matColumnDef="htd">
+                                    </span>
 
-                            <th mat-header-cell *matHeaderCellDef>HTD</th>
+                                  </div>
 
-                            <td mat-cell *matCellDef="let element">
-                              {{ element.htd }}
-                            </td>
+                                } @else {
 
-                          </ng-container>
+                                  <span class="semester-branch-item__no-subjects">
+                                    No hay materias asociadas.
+                                  </span>
 
-                          <!-- HTC -->
-                          <ng-container matColumnDef="htc">
+                                } -->
 
-                            <th mat-header-cell *matHeaderCellDef>HTC</th>
+                              </div>
 
-                            <td mat-cell *matCellDef="let element">
-                              {{ element.htc }}
-                            </td>
+                              <div class="semester-branch-item__actions">
 
-                          </ng-container>
+                                <button
+                                  mat-icon-button
+                                  color="warn"
+                                  type="button"
+                                  matTooltip="Eliminar rama"
+                                  (click)="eliminarRama(rama, numero)">
 
-                          <!-- HTA -->
-                          <ng-container matColumnDef="hta">
+                                  <mat-icon>delete_outline</mat-icon>
 
-                            <th mat-header-cell *matHeaderCellDef>HTA</th>
+                                </button>
 
-                            <td mat-cell *matCellDef="let element">
-                              {{ element.hta }}
-                            </td>
+                              </div>
 
-                          </ng-container>
+                            </div>
 
-                          <!-- Espacios requeridos -->
-                          <ng-container matColumnDef="espacios_requeridos">
+                          </div>
 
-                            <th mat-header-cell *matHeaderCellDef>
-                              {{ 'plan_estudios.espacios_requeridos' | translate }}
-                            </th>
+                        </div>
 
-                            <td mat-cell *matCellDef="let element">
+                        <div class="semester-branches__notice">
 
-                              {{ obtenerEspaciosRequeridos(element) }}
+                          <mat-icon>info</mat-icon>
 
-                            </td>
+                          <span>
+                            Los créditos de las materias asociadas no se suman
+                            individualmente. El resumen del semestre contabiliza
+                            únicamente los créditos de cada rama.
+                          </span>
 
-                          </ng-container>
-
-                          <!-- Acciones -->
-                          <ng-container matColumnDef="acciones">
-
-                            <th mat-header-cell *matHeaderCellDef>
-                              {{ 'plan_estudios.accion' | translate }}
-                            </th>
-
-                            <td mat-cell *matCellDef="let element">
-
-                              <button
-                                mat-icon-button
-                                color="warn"
-                                type="button"
-                                [matTooltip]="'plan_estudios.retirar_semestre' | translate"
-                                (click)="removeFromSemester(element, numero)">
-
-                                <mat-icon>delete_outline</mat-icon>
-
-                              </button>
-
-                            </td>
-
-                          </ng-container>
-
-                          <tr
-                            mat-header-row
-                            *matHeaderRowDef="displayedColumnsSemestre">
-                          </tr>
-
-                          <tr
-                            mat-row
-                            *matRowDef="
-                              let row;
-                              columns: displayedColumnsSemestre;
-                            "
-                            cdkDrag
-                            [cdkDragData]="row">
-                          </tr>
-
-                          <tr *matNoDataRow>
-
-                            <td
-                              class="mat-cell"
-                              [attr.colspan]="displayedColumnsSemestre.length">
-
-                              {{ 'plan_estudios.sin_espacios_asignados' | translate }}
-
-                            </td>
-
-                          </tr>
-
-                        </table>
+                        </div>
 
                       </div>
 
                     }
 
-                    <!-- RESUMEN SEMESTRAL -->
+                    <!-- ================================================= -->
+                    <!-- RESUMEN SEMESTRAL                                -->
+                    <!-- ================================================= -->
+
                     <div class="semester-summary">
 
                       <div class="semester-summary__heading">
@@ -893,7 +1641,9 @@
                             {{ 'plan_estudios.materias' | translate }}
                           </span>
 
-                          <strong>{{ semestre.length }}</strong>
+                          <strong>
+                            {{ semestre.length + (ramasPorSemestre(numero).length || 0) }}
+                          </strong>
 
                         </div>
 
@@ -944,6 +1694,7 @@
                     </div>
 
                     <!-- ACCIONES SEMESTRALES -->
+
                     <div class="semester-actions">
 
                       <button
@@ -951,7 +1702,10 @@
                         type="button"
                         color="warn"
                         (click)="limpiarSemestre(numero)"
-                        [disabled]="semestre.length === 0">
+                        [disabled]="
+                          semestre.length === 0 &&
+                          (ramasPorSemestre(numero).length || 0) === 0
+                        ">
 
                         <mat-icon>delete_outline</mat-icon>
 
@@ -994,7 +1748,6 @@
                 </div>
 
                 <div>
-
                   <h4>
                     {{ 'plan_estudios.resumen_general' | translate }}
                   </h4>
@@ -1002,7 +1755,6 @@
                   <p>
                     {{ 'plan_estudios.descripcion_resumen_general' | translate }}
                   </p>
-
                 </div>
 
               </div>
@@ -1015,7 +1767,9 @@
                     {{ 'plan_estudios.semestres' | translate }}
                   </span>
 
-                  <strong>{{ dataSemestre.data.length }}</strong>
+                  <strong>
+                    {{ dataSemestre.data.length }}
+                  </strong>
 
                 </div>
 
@@ -1025,7 +1779,9 @@
                     {{ 'plan_estudios.materias_asignadas_total' | translate }}
                   </span>
 
-                  <strong>{{ totalMateriasAsignadas() }}</strong>
+                  <strong>
+                    {{ totalMateriasAsignadas() }}
+                  </strong>
 
                 </div>
 
@@ -1057,7 +1813,10 @@
 
             </div>
 
-            <!-- ACCIONES FINALES -->
+            <!-- ================================================= -->
+            <!-- ACCIONES FINALES                                  -->
+            <!-- ================================================= -->
+
             <div class="step-actions step-actions--between">
 
               <button
@@ -1078,7 +1837,9 @@
 
                 {{ 'GLOBAL.salir' | translate }}
 
-                <mat-icon iconPositionEnd>close</mat-icon>
+                <mat-icon iconPositionEnd>
+                  close
+                </mat-icon>
 
               </button>
 
@@ -1101,10 +1862,10 @@
 
         </mat-step>
 
-
-
       </mat-horizontal-stepper>
+
     }
 
   </mat-dialog-content>
+
 </div>
