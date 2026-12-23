@@ -8,13 +8,17 @@ import {
   effect
 } from '@angular/core';
 
-
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 
 import { TranslateService } from '@ngx-translate/core';
 
-import { animate, style, transition, trigger } from '@angular/animations';
+import {
+  animate,
+  style,
+  transition,
+  trigger
+} from '@angular/animations';
 
 import { firstValueFrom } from 'rxjs';
 
@@ -30,6 +34,7 @@ import { PlanEstudio } from 'src/app/models/plan_estudio';
 
 import { ImplicitAutenticationService } from
   'src/app/services/implicit_autentication.service';
+
 import { decrypt } from 'src/utils/util-encrypt';
 
 import { MatDialog } from '@angular/material/dialog';
@@ -75,7 +80,8 @@ interface AccionPlan {
   ],
   standalone: false,
 })
-export class PaginaInicioComponent implements OnInit{
+export class PaginaInicioComponent implements OnInit {
+
   // --------------------------------------------------
   // Columnas de la tabla
   // --------------------------------------------------
@@ -128,15 +134,20 @@ export class PaginaInicioComponent implements OnInit{
     );
   });
 
-  readonly hayPlanes = computed(() => this.planesEstudio().length > 0);
+  readonly hayPlanes = computed(() =>
+    this.planesEstudio().length > 0
+  );
 
-  readonly hayResultados = computed(() => this.planesFiltrados().length > 0);
+  readonly hayResultados = computed(() =>
+    this.planesFiltrados().length > 0
+  );
 
   // --------------------------------------------------
   // Angular Material
   // --------------------------------------------------
 
-  readonly dataPlanesEstudio = new MatTableDataSource<PlanEstudioFila>([]);
+  readonly dataPlanesEstudio =
+    new MatTableDataSource<PlanEstudioFila>([]);
 
   @ViewChild(MatPaginator)
   set paginator(paginator: MatPaginator) {
@@ -167,6 +178,15 @@ export class PaginaInicioComponent implements OnInit{
   ];
 
   // --------------------------------------------------
+  // Retorno desde Espacios Académicos
+  // --------------------------------------------------
+
+  private readonly CLAVE_RESULTADO_ESPACIO =
+    'sga_resultado_espacio_academico';
+
+  private planEstudioIdRetornado: number | null = null;
+
+  // --------------------------------------------------
   // Constructor
   // --------------------------------------------------
 
@@ -189,7 +209,16 @@ export class PaginaInicioComponent implements OnInit{
   // --------------------------------------------------
 
   async ngOnInit(): Promise<void> {
+    // Primero se inicializa el listado normalmente.
     await this.inicializarListado();
+
+    // Después se verifica si regresamos desde Espacios Académicos.
+    this.detectarRegresoDesdeEspaciosAcademicos();
+
+    // Si existe un ID recibido, abrir el diálogo.
+    if (this.planEstudioIdRetornado !== null) {
+      this.abrirDialogoCrearPlan(this.planEstudioIdRetornado);
+    }
   }
 
   private async inicializarListado(): Promise<void> {
@@ -231,6 +260,59 @@ export class PaginaInicioComponent implements OnInit{
 
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  // --------------------------------------------------
+  // Detectar retorno desde Espacios Académicos
+  // --------------------------------------------------
+
+  private detectarRegresoDesdeEspaciosAcademicos(): void {
+    const resultadoGuardado = sessionStorage.getItem(
+      this.CLAVE_RESULTADO_ESPACIO
+    );
+
+    // Si no existe información, continúa el flujo habitual.
+    if (!resultadoGuardado) {
+      console.log('Ingreso habitual a Planes de Estudio.');
+      return;
+    }
+
+    try {
+      const resultado = JSON.parse(resultadoGuardado);
+
+      // Validar que realmente venga desde Espacios Académicos.
+      if (
+        resultado.origen !== 'espacios-academicos' ||
+        resultado.accion !== 'regresar-planes-estudio'
+      ) {
+        return;
+      }
+
+      const planId = Number(resultado.planEstudioId);
+
+      if (!Number.isFinite(planId) || planId <= 0) {
+        console.error('El ID del plan recibido no es válido.');
+        return;
+      }
+
+      this.planEstudioIdRetornado = planId;
+
+      console.log('========== RETORNO DESDE ESPACIOS ACADÉMICOS ==========');
+      console.log('Origen:', resultado.origen);
+      console.log('Acción:', resultado.accion);
+      console.log('ID del plan recibido:', this.planEstudioIdRetornado);
+      console.log('Objeto completo:', resultado);
+      console.log('=======================================================');
+
+      // Eliminar el resultado después de recibirlo correctamente.
+      sessionStorage.removeItem(this.CLAVE_RESULTADO_ESPACIO);
+
+    } catch (error) {
+      console.error(
+        'Error detectando el retorno desde Espacios Académicos:',
+        error
+      );
     }
   }
 
@@ -310,21 +392,23 @@ export class PaginaInicioComponent implements OnInit{
   // --------------------------------------------------
 
   loadEstadosAprobacion(): Promise<EstadoAprobacion[]> {
-      return new Promise<any>((resolve, reject) => {
-        this.planEstudiosService.get("estado_aprobacion?query=activo:true&limit=0").
-          subscribe(
-            (resp: any) => {
-              if (Object.keys(resp.Data[0]).length > 0) {
-                resolve(resp.Data);
-              } else {
-                reject({ "estado_aprobacion": null });
-              }
-            }, (err) => {
-              reject({ "estado_aprobacion": err });
+    return new Promise<any>((resolve, reject) => {
+      this.planEstudiosService
+        .get('estado_aprobacion?query=activo:true&limit=0')
+        .subscribe(
+          (resp: any) => {
+            if (resp?.Data?.length > 0) {
+              resolve(resp.Data);
+            } else {
+              reject({ estado_aprobacion: null });
             }
-          )
-      });
-    }
+          },
+          (err) => {
+            reject({ estado_aprobacion: err });
+          }
+        );
+    });
+  }
 
   // --------------------------------------------------
   // Determinar consulta según el rol
@@ -384,7 +468,10 @@ export class PaginaInicioComponent implements OnInit{
   // Preparar datos para la tabla
   // --------------------------------------------------
 
-  private organizarDatosTablaPlanEstudio(plan: PlanEstudio): PlanEstudioFila {
+  private organizarDatosTablaPlanEstudio(
+    plan: PlanEstudio
+  ): PlanEstudioFila {
+
     const proyecto = this.proyectos().find(
       proyecto => proyecto.Id === (plan as any)['ProyectoAcademicoId']
     );
@@ -404,6 +491,7 @@ export class PaginaInicioComponent implements OnInit{
     };
 
     this.setButtonByStatePlan(fila);
+
     return fila;
   }
 
@@ -512,8 +600,24 @@ export class PaginaInicioComponent implements OnInit{
     this.dataPlanesEstudio.paginator?.firstPage();
   }
 
+  // --------------------------------------------------
+  // Crear plan / abrir diálogo
+  // --------------------------------------------------
+
   crearPlan(): void {
-    console.log(this.proyectos)
+    this.abrirDialogoCrearPlan();
+  }
+
+  private abrirDialogoCrearPlan(
+    planEstudioId?: number
+  ): void {
+
+    console.log('Abriendo diálogo CrearPlanesComponent');
+
+    if (planEstudioId !== undefined) {
+      console.log('ID del plan recibido:', planEstudioId);
+    }
+
     const dialogRef = this.dialog.open(CrearPlanesComponent, {
       width: '95vw',
       height: '92vh',
@@ -523,7 +627,12 @@ export class PaginaInicioComponent implements OnInit{
       panelClass: 'dialog-crear-plan',
       data: {
         proyectos: this.proyectos(),
-        estados_aprobacion: this.estadosAprobacion()
+        estados_aprobacion: this.estadosAprobacion(),
+
+        // Solo se envía cuando regresamos desde Espacios Académicos.
+        ...(planEstudioId !== undefined
+          ? { planEstudioId }
+          : {})
       }
     });
 

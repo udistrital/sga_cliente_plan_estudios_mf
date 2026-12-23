@@ -168,21 +168,49 @@
             <!-- ESPACIOS ACADÉMICOS DISPONIBLES                  -->
             <!-- ================================================= -->
 
-            <div class="section-card">
+            <div class="section-card__header">
 
-              <div class="section-card__header">
+              <div>
+                <h4>
+                  {{ 'plan_estudios.espacios_disponibles' | translate }}
+                </h4>
 
-                <div>
-                  <h4>
-                    {{ 'plan_estudios.espacios_disponibles' | translate }}
-                  </h4>
+                <p>
+                  {{ 'plan_estudios.descripcion_espacios_disponibles' | translate }}
+                </p>
+              </div>
 
-                  <p>
-                    {{ 'plan_estudios.descripcion_espacios_disponibles' | translate }}
-                  </p>
-                </div>
+              <div class="section-card__header-actions">
 
                 <div class="section-card__counter">
+                  <strong>
+                    {{ dataEspaciosAcademicos.filteredData.length }}
+                  </strong>
+
+                  <span>
+                    {{ 'plan_estudios.disponibles' | translate }}
+                  </span>
+                </div>
+
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="button"
+                  (click)="crearEspacioAcademico()"
+                  [disabled]="loading()">
+
+                  <mat-icon>add</mat-icon>
+
+                  Crear espacio académico
+
+                </button>
+
+              </div>
+
+            </div>
+            <div>
+              <div>
+                <div>
                   <strong>
                     {{ dataEspaciosAcademicos.filteredData.length }}
                   </strong>

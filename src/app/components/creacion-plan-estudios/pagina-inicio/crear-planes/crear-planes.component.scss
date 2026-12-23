@@ -1506,3 +1506,17 @@ mat-expansion-panel {
     }
   }
 }
+
+.section-card__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .section-card__header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

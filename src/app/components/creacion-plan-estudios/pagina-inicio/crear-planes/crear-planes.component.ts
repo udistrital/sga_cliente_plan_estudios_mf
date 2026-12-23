@@ -97,6 +97,12 @@ type CampoTotal =
 })
 export class CrearPlanesComponent implements OnInit {
 
+  private readonly CLAVE_CONTEXTO_ESPACIO =
+  'sga_contexto_crear_espacio_academico';
+
+  private readonly CLAVE_RESULTADO_ESPACIO =
+  'sga_resultado_espacio_academico';
+  
   // =======================================================
   // SERVICIOS
   // =======================================================
@@ -2834,4 +2840,67 @@ export class CrearPlanesComponent implements OnInit {
   cancelar(): void {
     this.dialogRef.close(false);
   }
+
+  async crearEspacioAcademico(): Promise<void> {
+    if (this.loading()) return;
+
+    const plan = this.planEstudioCreado();
+    const proyecto = this.proyectoSeleccionado();
+
+    if (!plan?.Id) {
+      await this.popUpManager.showErrorAlert(
+        'Primero debes crear el plan de estudios.'
+      );
+      return;
+    }
+
+    if (!proyecto?.Id) {
+      await this.popUpManager.showErrorAlert(
+        'No se encontró el proyecto curricular seleccionado.'
+      );
+      return;
+    }
+
+    const returnUrl =
+      window.location.pathname +
+      window.location.search +
+      window.location.hash;
+
+    const contexto = {
+      origen: 'planes-estudio',
+      accion: 'crear-espacio-academico',
+      planEstudioId: Number(plan.Id),
+      proyectoCurricularId: Number(proyecto.Id),
+      returnUrl,
+      fechaCreacion: new Date().toISOString()
+    };
+
+    try {
+      sessionStorage.setItem(
+        this.CLAVE_CONTEXTO_ESPACIO,
+        JSON.stringify(contexto)
+      );
+
+      const rutaMicroclienteB =
+        '/espacios-academicos/formulario/crear/0';
+
+      console.log('Contexto guardado:', contexto);
+      console.log('Navegando a:', rutaMicroclienteB);
+
+      window.location.assign(
+        `${rutaMicroclienteB}?origen=planes-estudio&accion=crear`
+      );
+
+    } catch (error) {
+      console.error(
+        'Error preparando la navegación al microcliente B:',
+        error
+      );
+
+      await this.popUpManager.showErrorAlert(
+        'No fue posible iniciar la creación del espacio académico.'
+      );
+    }
+  }
+  
 }
