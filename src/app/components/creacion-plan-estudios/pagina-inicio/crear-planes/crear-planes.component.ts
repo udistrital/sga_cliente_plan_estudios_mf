@@ -55,6 +55,11 @@ import {
 interface CrearPlanesDialogData {
   proyectos: any[];
   estados_aprobacion: any[];
+
+  esEdicion?: boolean;
+  origen?: 'tabla' | 'espacios-academicos' | 'nuevo';
+  planEstudio?: any | null;
+  proyectoSeleccionado?: any | null;
 }
 
 interface ElectivaExtrinseca {
@@ -128,6 +133,8 @@ export class CrearPlanesComponent implements OnInit {
 
   readonly data = inject<CrearPlanesDialogData>(MAT_DIALOG_DATA);
 
+  
+
   // =======================================================
   // FORMULARIO
   // =======================================================
@@ -149,6 +156,8 @@ export class CrearPlanesComponent implements OnInit {
   readonly estadosAprobacionPlan = signal<any[]>([]);
 
   readonly planEstudioCreado = signal<any | null>(null);
+
+  readonly planEstudioConsultado = signal<any | null>(null);
 
   readonly proyecto_id = signal<number | null>(null);
 
@@ -318,10 +327,13 @@ export class CrearPlanesComponent implements OnInit {
       this.cargarEstadosAprobacionRecibidos();
 
       const niveles = await this.loadNivel();
-
       this.niveles.set(niveles);
 
       this.crearFormulario(FORM_PLAN_ESTUDIO);
+
+      if (this.data?.esEdicion) {
+        await this.cargarDatosPlanEdicion();
+      }
 
     } catch (error) {
       console.error('Error inicializando formulario:', error);
@@ -2902,5 +2914,244 @@ export class CrearPlanesComponent implements OnInit {
       );
     }
   }
-  
+
+  private async cargarDatosPlanEdicion(): Promise<void> {
+    const plan = this.data?.planEstudio;
+    const proyecto = this.data?.proyectoSeleccionado;
+
+    if (!plan) {
+      console.error('No se recibió el objeto completo del plan.');
+      return;
+    }
+
+    if (!proyecto) {
+      console.error('No se recibió el proyecto curricular.');
+      return;
+    }
+
+    this.planEstudioCreado.set(plan);
+    this.planEstudioConsultado.set(plan);
+    this.proyectoSeleccionado.set(proyecto);
+
+    // Obtener nivel y subnivel.
+    const nivelProyecto = proyecto.NivelFormacionId;
+
+    const idNivelPrincipal = Number(
+      nivelProyecto?.NivelFormacionPadreId?.Id ??
+      nivelProyecto?.Id
+    );
+
+    const idSubnivel = Number(nivelProyecto?.Id);
+
+    this.proyecto_id.set(idNivelPrincipal);
+
+    // Preparar opciones.
+    const formulario = this.formPlanEstudio();
+
+    if (!formulario) return;
+
+    formulario['nivel'].opciones =
+      this.niveles().filter(
+        nivel => nivel.NivelFormacionPadreId === null
+      );
+
+    formulario['subnivel'].opciones =
+      this.filtrarSubniveles(idNivelPrincipal);
+
+    formulario['proyectoCurricular'].opciones =
+      this.filtrarProyectos(idNivelPrincipal, idSubnivel);
+
+    // Seleccionar valores.
+    const nivelSeleccionado = this.niveles().find(
+      nivel => Number(nivel.Id) === idNivelPrincipal
+    );
+
+    const subnivelSeleccionado = this.niveles().find(
+      nivel => Number(nivel.Id) === idSubnivel
+    );
+
+    const valoresFormulario = {
+      nivel: nivelSeleccionado ?? null,
+      subnivel: subnivelSeleccionado ?? null,
+      proyectoCurricular: proyecto,
+
+      nombrePlanEstudio: plan.Nombre ?? '',
+      codigoPlanEstudio: plan.Codigo ?? '',
+      totalCreditosPrograma: plan.TotalCreditos ?? 0,
+      numeroSemestres: plan.NumeroSemestres ?? 0,
+      numeroResolucion: plan.NumeroResolucion ?? '',
+      anioResolucion: plan.AnoResolucion ?? ''
+    };
+
+    Object.entries(valoresFormulario).forEach(
+      ([campo, valor]) => {
+        if (formulario[campo]) {
+          formulario[campo].valor = valor;
+        }
+      }
+    );
+
+    formulario['codigoProyecto'].valor = proyecto.Id;
+    formulario['planPorCiclos'].valor = 'No';
+
+    // Mantener información auxiliar del proyecto.
+    this.seleccionarProyectoCurricular(proyecto);
+
+    // Recuperar soportes únicamente cuando es edición.
+    const idsDocumentos = this.obtenerIdsSoporteDocumental(
+      plan.SoporteDocumental
+    );
+
+    this.idsDocumentosSoporte.set(idsDocumentos);
+
+    let documentos: any[] = [];
+
+    if (idsDocumentos.length > 0) {
+      documentos = await this.cargarSoportesDocumentales(
+        plan.SoporteDocumental
+      );
+    }
+
+    // Construir una nueva referencia del campo.
+    const soportesActualizados = {
+      ...formulario['soportes'],
+      valor: documentos
+        .map(documento => documento.nombre)
+        .join(', '),
+      archivosLinea: documentos,
+      archivosLocal: [],
+      archivosDelete: [],
+      validaArchivos: {
+        errTipo: false,
+        errTam: false
+      }
+    };
+
+    // Nueva referencia para activar ngOnChanges del formulario dinámico.
+    this.formPlanEstudio.set({
+      ...formulario,
+      soportes: soportesActualizados
+    });
+
+    console.log('Plan cargado en edición:', plan);
+    console.log('IDs documentales:', idsDocumentos);
+    console.log('Documentos visualizados:', documentos);
+  }
+
+  private obtenerIdsSoporteDocumental(
+    soporteDocumental: any
+  ): number[] {
+
+    try {
+      let soporte = soporteDocumental;
+
+      if (typeof soporte === 'string') {
+        soporte = JSON.parse(soporte);
+      }
+
+      const ids = soporte?.SoporteDocumental;
+
+      if (!Array.isArray(ids)) {
+        return [];
+      }
+
+      return [
+        ...new Set(
+          ids
+            .map((id: any) => Number(id))
+            .filter(
+              (id: number) =>
+                Number.isSafeInteger(id) && id > 0
+            )
+        )
+      ];
+
+    } catch (error) {
+      console.error(
+        'Error interpretando SoporteDocumental:',
+        error
+      );
+
+      return [];
+    }
+  }
+
+  private async cargarSoportesDocumentales(
+  soporteDocumental: any
+): Promise<any[]> {
+
+  const ids = this.obtenerIdsSoporteDocumental(
+    soporteDocumental
+  );
+
+  if (!ids.length) {
+    return [];
+  }
+
+  const resultados = await Promise.all(
+    ids.map(async id => {
+      try {
+        const respuesta: any = await firstValueFrom(
+          this.gestorDocumentalService.getManyFiles(
+            `?query=id:${id}`
+          )
+        );
+
+        const documentos = Array.isArray(respuesta)
+          ? respuesta
+          : Array.isArray(respuesta?.Data)
+            ? respuesta.Data
+            : [];
+
+        return documentos;
+
+      } catch (error) {
+        console.error(
+          `Error consultando el documento ${id}:`,
+          error
+        );
+
+        return [];
+      }
+    })
+  );
+
+  const documentos = resultados
+    .flat()
+    .filter(documento => documento && documento.Id);
+
+  return documentos.map(documento => {
+    const nombreOriginal = String(
+      documento.Nombre ?? 'Documento'
+    );
+
+    // Separar nombre y extensión para evitar duplicarla en el HTML.
+    const tieneExtension = /\.[^/.]+$/.test(nombreOriginal);
+
+    const nombre = tieneExtension
+      ? nombreOriginal.replace(/\.[^/.]+$/, '')
+      : nombreOriginal;
+
+    const extensionOriginal = tieneExtension
+      ? nombreOriginal.match(/\.[^/.]+$/)?.[0]
+      : null;
+
+    const tipo = extensionOriginal ??
+      (
+        String(documento.TipoArchivo ?? '')
+          .toLowerCase()
+          .replace(/^\./, '') === 'pdf'
+          ? '.pdf'
+          : ''
+      );
+
+    return {
+      Id: Number(documento.Id),
+      nombre,
+      url: documento.Url,
+      type: tipo,
+      Enlace: documento.Enlace
+    };
+  });
+}
 }

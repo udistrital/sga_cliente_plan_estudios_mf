@@ -1,0 +1,34 @@
+
+<div class="documento-dialog">
+
+  <div class="documento-header">
+    <div>
+      <h2>Visualizar documento</h2>
+      <span>{{ data.nombre }}</span>
+    </div>
+
+    <button mat-icon-button
+            type="button"
+            (click)="cerrar()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="documento-contenido">
+
+    @if (pdfUrl) {
+      <iframe
+        [src]="pdfUrl"
+        title="Visualizador de documento PDF">
+      </iframe>
+    }
+
+    @if (error) {
+      <div class="documento-error">
+        {{ error }}
+      </div>
+    }
+
+  </div>
+
+</div>

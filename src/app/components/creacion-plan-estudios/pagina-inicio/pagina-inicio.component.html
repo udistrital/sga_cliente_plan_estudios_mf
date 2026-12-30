@@ -158,7 +158,10 @@
             [disabled]="element.ver.disabled"
             [matTooltip]="element.ver.type === 'editar'
               ? ('plan_estudios.editar' | translate)
-              : ('plan_estudios.consultar' | translate)">
+              : ('plan_estudios.consultar' | translate)"
+              
+            (click)="element.ver.type === 'editar' 
+              ? editarPlan(element) : null">
 
             <mat-icon>
               {{ element.ver.type === 'editar' ? 'edit' : 'visibility' }}

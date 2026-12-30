@@ -36,6 +36,7 @@ import { DialogoEvaluarComponent } from './components/dialogo-evaluar/dialogo-ev
 import { PaginaInicioComponent } from './components/creacion-plan-estudios/pagina-inicio/pagina-inicio.component';
 import { CrearPlanesComponent } from './components/creacion-plan-estudios/pagina-inicio/crear-planes/crear-planes.component';
 import { PrerrequisitosDialogComponent } from './components/creacion-plan-estudios/pagina-inicio/crear-planes/prerrequisitos-dialog/prerrequisitos-dialog.component';
+import { VisualizarDocumentoDialogComponent } from './components/vistas_compartiadas/dialogs/visualizar-documento-dialog/visualizar-documento-dialog.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 @NgModule({ declarations: [
@@ -51,7 +52,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
         DinamicFormGroupComponent,
         EvaluarPlanEstudiosComponent,
         RevisarPlanesEstudioComponent,
-        DialogoEvaluarComponent
+        DialogoEvaluarComponent,
+        VisualizarDocumentoDialogComponent
     ],
     bootstrap: [AppComponent], imports: [BrowserModule,
         BrowserAnimationsModule,

@@ -209,15 +209,27 @@ export class PaginaInicioComponent implements OnInit {
   // --------------------------------------------------
 
   async ngOnInit(): Promise<void> {
-    // Primero se inicializa el listado normalmente.
     await this.inicializarListado();
 
-    // Después se verifica si regresamos desde Espacios Académicos.
     this.detectarRegresoDesdeEspaciosAcademicos();
 
-    // Si existe un ID recibido, abrir el diálogo.
     if (this.planEstudioIdRetornado !== null) {
-      this.abrirDialogoCrearPlan(this.planEstudioIdRetornado);
+      // Buscar el plan dentro del arreglo que ya se cargó en Inicio.
+      const plan = this.planesEstudio().find(
+        item => Number(item.Id) === this.planEstudioIdRetornado
+      );
+
+      if (plan) {
+        this.abrirDialogoCrearPlan(
+          plan,
+          'espacios-academicos'
+        );
+      } else {
+        console.error(
+          'No se encontró el plan retornado en el listado de Inicio:',
+          this.planEstudioIdRetornado
+        );
+      }
     }
   }
 
@@ -609,13 +621,41 @@ export class PaginaInicioComponent implements OnInit {
   }
 
   private abrirDialogoCrearPlan(
-    planEstudioId?: number
+    planEstudio?: PlanEstudioFila,
+    origen: 'tabla' | 'espacios-academicos' | 'nuevo' = 'nuevo'
   ): void {
 
-    console.log('Abriendo diálogo CrearPlanesComponent');
+    const esEdicion = !!planEstudio;
 
-    if (planEstudioId !== undefined) {
-      console.log('ID del plan recibido:', planEstudioId);
+    // Buscar el proyecto curricular asociado al plan.
+    const proyectoEncontrado = planEstudio
+      ? this.proyectos().find(
+          proyecto =>
+            Number(proyecto.Id) === Number(planEstudio.ProyectoAcademicoId)
+        )
+      : null;
+
+    // Construir el objeto que necesita CrearPlanesComponent.
+    const proyectoSeleccionado = proyectoEncontrado
+      ? {
+          Id: proyectoEncontrado.Id,
+          Nombre: proyectoEncontrado.Nombre
+        }
+      : null;
+
+    console.log('========== ABRIENDO DIÁLOGO CREAR PLAN ==========');
+    console.log('Modo edición:', esEdicion);
+    console.log('Origen:', origen);
+    console.log('Plan de estudios:', planEstudio);
+    console.log('ID proyecto curricular:', planEstudio?.ProyectoAcademicoId);
+    console.log('Proyecto curricular encontrado:', proyectoSeleccionado);
+    console.log('=================================================');
+
+    if (esEdicion && !proyectoSeleccionado) {
+      console.error(
+        'No se encontró el proyecto curricular asociado al plan:',
+        planEstudio?.ProyectoAcademicoId
+      );
     }
 
     const dialogRef = this.dialog.open(CrearPlanesComponent, {
@@ -629,10 +669,14 @@ export class PaginaInicioComponent implements OnInit {
         proyectos: this.proyectos(),
         estados_aprobacion: this.estadosAprobacion(),
 
-        // Solo se envía cuando regresamos desde Espacios Académicos.
-        ...(planEstudioId !== undefined
-          ? { planEstudioId }
-          : {})
+        esEdicion,
+        origen,
+
+        planEstudio: planEstudio ?? null,
+        planEstudioId: planEstudio?.Id ?? null,
+
+        // Proyecto curricular asociado al plan.
+        proyectoSeleccionado
       }
     });
 
@@ -642,4 +686,17 @@ export class PaginaInicioComponent implements OnInit {
       }
     });
   }
+
+  editarPlan(plan: PlanEstudioFila): void {
+    if (!plan?.Id) {
+      console.error('No se encontró el plan que se desea editar.');
+      return;
+    }
+
+    this.abrirDialogoCrearPlan(
+      plan,
+      'tabla'
+    );
+  }
+
 }
